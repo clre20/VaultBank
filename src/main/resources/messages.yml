@@ -113,6 +113,7 @@ usage:
   log: "&c用法：&e/vb log [頁] &c或 &e/vb log <玩家> [頁]"
   eco: "&c用法：&e/eco <give|take|set> <玩家> <金額> [幣種] &c或 &e/eco reset <玩家> [幣種]"
   give: "&c用法：&e/vb give <玩家> <面額> [數量]"
+  audit-reset: "&c用法：&e/vb audit reset <all|幣種|面額>"
 
 help:
   header: "&6&lVaultBank &7v{version} &8- &7指令說明"
@@ -129,7 +130,7 @@ help:
   log: "&e/vb log [頁] &7- 交易紀錄"
   eco: "&e/vb eco &7或 &e/eco <give|take|set|reset> <玩家> [金額] [幣種] &7- 管理餘額"
   give: "&e/vb give <玩家> <面額> [數量] &7- 直接發放實體貨幣（其他幣種用面額名稱，例如 penguin_1）"
-  audit: "&e/vb audit [幣種] &7- 貨幣流通量與支票統計"
+  audit: "&e/vb audit [幣種] &7- 貨幣流通量與支票統計；&e/vb audit reset <all|幣種|面額> &7重置流通量"
   reload: "&e/vb reload &7- 重新載入設定與材質包"
   version: "&e/vb version &7- 查看版本並檢查更新"
 
@@ -227,10 +228,14 @@ exchange:
   rate-floating-one-way: "&f1 {from} &7= &6{rate} {to} &8（浮動，基準 {base}，只能 {from} → {to}）"
 
 audit:
-  header: "&6&lVaultBank 流通量 &7（發行 = 提取＋管理員發放，回收 = 存入）"
+  header: "&6&lVaultBank 流通量 &7（發行 = 提取，回收 = 存入的提取貨幣；管理員發放的不記錄）"
   currency: "&e&l{currency}"
   line: "&7{money}：發行 &f{minted} &7回收 &f{redeemed} &7流通中 &a{outstanding}"
   line-bad: "&7{money}：發行 &f{minted} &7回收 &f{redeemed} &7流通中 &c{outstanding} &c（回收超過發行，可能有人複製）"
+  # /vb audit reset：發行與回收歸零，之前提取的貨幣照樣能存入，但不再計數
+  reset-all: "全部面額"
+  reset-done: "&a已重置 &e{target} &a的流通量（{count} 種面額）。之前提取的貨幣仍可正常存入，但不再計入。"
+  reset-unknown: "&c找不到「{input}」，請輸入 all、幣種名稱或面額。"
   money-total: "&7實體貨幣流通總額：&6{amount}"
   cheques: "&7未兌現支票：&f{count} &7張，共 &6{amount}"
   accounts: "&7帳戶：&f{count} &7個，餘額合計 &6{amount}"
@@ -499,6 +504,7 @@ console:
   alert-forged: "{player} 嘗試存入 {count} 個偽造的貨幣或支票"
   alert-used-cheque: "{player} 嘗試兌現已兌現或無效的支票（編號 {serial}）"
   alert-over-redeemed: "{money}的回收量（{redeemed}）超過發行量（{minted}），可能有人複製貨幣"
+  audit-reset: "{player} 重置了 {target} 的流通量"
   update-newer: "有新版本 {latest}（目前 {current}）：{url}"
   update-latest: "目前已是最新版本"
   update-dev: "目前版本比 GitHub 新（開發版）"

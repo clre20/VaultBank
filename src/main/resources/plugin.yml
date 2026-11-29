@@ -65,6 +65,7 @@ permissions:
       vaultbank.admin.eco: true
       vaultbank.admin.give: true
       vaultbank.admin.audit: true
+      vaultbank.admin.audit.reset: true
       vaultbank.admin.alert: true
       vaultbank.reload: true
       vaultbank.version: true
@@ -108,10 +109,13 @@ permissions:
     description: 給予、扣除、設定、重設玩家餘額
     default: op
   vaultbank.admin.give:
-    description: 直接發放實體貨幣（不扣款）
+    description: 直接發放實體貨幣（不扣款，不計入流通量）
     default: op
   vaultbank.admin.audit:
     description: 查看貨幣流通量與支票統計
+    default: op
+  vaultbank.admin.audit.reset:
+    description: 重置貨幣流通量（/vb audit reset）
     default: op
   vaultbank.admin.alert:
     description: 收到偽造貨幣、重複兌現支票、流通量異常的警告

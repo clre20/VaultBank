@@ -75,6 +75,9 @@ public final class Messages {
             {"gui.withdraw.denomination.name", "&f{value} 元 × {count}"},
             {"gui.withdraw.disabled.name", "&8{value} 元（停止提取）"},
             {"log.types.import", "從 TheosisEconomy 匯入"},
+            // 1.2.0：管理員發放的貨幣不再記錄流通量，並可重置
+            {"audit.header", "&6&lVaultBank 流通量 &7（發行 = 提取＋管理員發放，回收 = 存入）"},
+            {"help.audit", "&e/vb audit [幣種] &7- 貨幣流通量與支票統計"},
     };
 
     /** 清單（lore）裡的單行：{鍵, 舊行, 新行}。 */

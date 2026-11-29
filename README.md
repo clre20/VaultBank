@@ -73,8 +73,9 @@ VaultBank 是一款專為 Paper 26.3 (標準穩定版) 伺服器設計的經濟�
 | `/vb log [頁]` | 自己的交易紀錄 | 遊戲內 | `vaultbank.log` | 所有人 |
 | `/vb log <玩家> [頁]` | 他人的交易紀錄 | 遊戲內 / 控制台 | `vaultbank.log.others` | OP |
 | `/vb eco <give\|take\|set\|reset> <玩家> [金額] [幣種]`、`/eco` | 管理玩家餘額 | 遊戲內 / 控制台 | `vaultbank.admin.eco` | OP |
-| `/vb give <玩家> <面額> [數量]` | 直接發放實體貨幣（不扣款）；其他幣種用面額名稱，例如 `penguin_1` | 遊戲內 / 控制台 | `vaultbank.admin.give` | OP |
+| `/vb give <玩家> <面額> [數量]` | 直接發放實體貨幣（不扣款，不計入流通量）；其他幣種用面額名稱，例如 `penguin_1` | 遊戲內 / 控制台 | `vaultbank.admin.give` | OP |
 | `/vb audit [幣種]` | 各幣種的貨幣流通量、未兌現支票、全服餘額統計 | 遊戲內 / 控制台 | `vaultbank.admin.audit` | OP |
+| `/vb audit reset <all\|幣種\|面額>` | 重置流通量（發行與回收歸零）；之前提取的貨幣仍可存入，但不再計入 | 遊戲內 / 控制台 | `vaultbank.admin.audit.reset` | OP |
 | `/vb reload` | 重新載入設定、文字與材質包 | 遊戲內 / 控制台 | `vaultbank.reload` | OP |
 | `/vb version` | 查看版本並檢查更新，有新版時登入會收到提醒 | 遊戲內 / 控制台 | `vaultbank.version` | OP |
 
@@ -122,6 +123,9 @@ currencies:
 
 * 密鑰在 `plugins/VaultBank/secret.key`，第一次啟動自動產生，**請勿外流**。刪掉它重開會產生新密鑰，所有已發出的貨幣與支票都會失效。
 * 創造模式複製出來的貨幣簽章有效，這只有創造模式的管理員做得到；`/vb audit` 的流通量會顯示異常。
+* 流通量只記錄**從銀行提取**的貨幣：提取時發行數 +1，這些貨幣存回來時回收數 +1。`/vb give` 發放的貨幣不記錄，存入時也不算回收，所以管理員發錢不會再被當成複製。
+* 數字已經亂掉（例如更新前管理員發過錢）時用 `/vb audit reset` 重置：發行與回收歸零並進入下一輪，之前提取的貨幣照樣能存入，只是不再計入。
+* 不同輪次與管理員發放的貨幣外觀相同，但不會疊在一起。
 
 ---
 

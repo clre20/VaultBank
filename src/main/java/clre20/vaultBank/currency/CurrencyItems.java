@@ -23,7 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  *   <li>底層物品是試煉鑰匙：沒有合成配方、村民不收、只能開「指定同一把鑰匙」的寶庫，所以不會被拿去做別的事。</li>
  *   <li>外觀用 item_model 指到 vaultbank:&lt;id&gt;（材質包）；沒有提供模型或圖片的面額用原版物品外觀（minecraft:&lt;物品&gt;）。</li>
- *   <li>同面額的貨幣每一枚完全相同（只有面額＋簽章），可以堆疊，交易插件也視為同一個物品。</li>
+ *   <li>同面額、同輪次的貨幣每一枚完全相同（只有面額＋輪次＋簽章），可以堆疊，交易插件也視為同一個物品。
+ *       輪次見 {@link Circulation}：提取的貨幣標上目前輪次，管理員發放的標成不記錄；第 0 輪不寫輪次（與 1.1.x 的貨幣相同）。</li>
  *   <li>支票每張有唯一序號，簽章包含序號與金額。</li>
  * </ul>
  */
@@ -34,11 +35,11 @@ public final class CurrencyItems {
     /** UNKNOWN：簽章正確，但面額或幣種已不在設定裡。 */
     public enum Kind { NONE, MONEY, CHEQUE, FORGED, UNKNOWN }
 
-    /** 辨識結果。MONEY 時 denomination 有值；CHEQUE 時 serial、amount、currency 有值。 */
-    public record Identified(Kind kind, Denomination denomination, String serial, long amount, Currency currency) {
-        static final Identified NONE = new Identified(Kind.NONE, null, null, 0, null);
-        static final Identified FORGED = new Identified(Kind.FORGED, null, null, 0, null);
-        static final Identified UNKNOWN = new Identified(Kind.UNKNOWN, null, null, 0, null);
+    /** 辨識結果。MONEY 時 denomination、epoch 有值；CHEQUE 時 serial、amount、currency 有值。 */
+    public record Identified(Kind kind, Denomination denomination, String serial, long amount, Currency currency, long epoch) {
+        static final Identified NONE = new Identified(Kind.NONE, null, null, 0, null, 0);
+        static final Identified FORGED = new Identified(Kind.FORGED, null, null, 0, null, 0);
+        static final Identified UNKNOWN = new Identified(Kind.UNKNOWN, null, null, 0, null, 0);
 
         public boolean ours() {
             return kind != Kind.NONE;
@@ -53,8 +54,11 @@ public final class CurrencyItems {
     private final NamespacedKey amountKey;
     private final NamespacedKey currencyKey;
     private final NamespacedKey sigKey;
+    private final NamespacedKey epochKey;
     private final Map<String, String> moneySigs = new ConcurrentHashMap<>();
     private volatile Map<String, ItemStack> prototypes = Map.of();
+    /** 第 0 輪以外的原型（面額 id|輪次），用到才產生，重載時清空。 */
+    private final Map<String, ItemStack> variants = new ConcurrentHashMap<>();
 
     public CurrencyItems(VaultBank plugin, Signer signer) {
         this.plugin = plugin;
@@ -65,10 +69,13 @@ public final class CurrencyItems {
         this.amountKey = new NamespacedKey(plugin, "amount");
         this.currencyKey = new NamespacedKey(plugin, "currency");
         this.sigKey = new NamespacedKey(plugin, "sig");
+        this.epochKey = new NamespacedKey(plugin, "epoch");
     }
 
-    private String moneySig(String denomId) {
-        return moneySigs.computeIfAbsent(denomId, id -> signer.sign("money|" + id));
+    /** 貨幣簽章：第 0 輪沿用 1.1.x 的格式（舊貨幣繼續有效），其他輪次把輪次也簽進去。 */
+    private String moneySig(String denomId, long epoch) {
+        String data = epoch == 0 ? "money|" + denomId : "money|" + denomId + "|" + epoch;
+        return moneySigs.computeIfAbsent(data, signer::sign);
     }
 
     /** 支票簽章：主貨幣沿用 1.0.x 的格式（舊支票繼續有效），其他幣種把幣種也簽進去。 */
@@ -94,16 +101,30 @@ public final class CurrencyItems {
             PersistentDataContainer pdc = meta.getPersistentDataContainer();
             pdc.set(kindKey, PersistentDataType.STRING, "money");
             pdc.set(denomKey, PersistentDataType.STRING, d.id());
-            pdc.set(sigKey, PersistentDataType.STRING, moneySig(d.id()));
+            pdc.set(sigKey, PersistentDataType.STRING, moneySig(d.id(), 0));
             item.setItemMeta(meta);
             out.put(d.id(), item);
         }
         prototypes = Map.copyOf(out);
+        variants.clear();
     }
 
-    /** 一個貨幣物品（複本）。 */
-    public ItemStack money(Denomination d, int amount) {
-        ItemStack item = prototypes.get(d.id()).clone();
+    /**
+     * 一個貨幣物品（複本）。
+     *
+     * @param epoch 輪次：提取用 {@link Circulation#epoch}，管理員發放用 {@link Circulation#UNTRACKED}
+     */
+    public ItemStack money(Denomination d, int amount, long epoch) {
+        ItemStack base = prototypes.get(d.id());
+        ItemStack item = epoch == 0 ? base.clone() : variants.computeIfAbsent(d.id() + "|" + epoch, k -> {
+            ItemStack v = base.clone();
+            ItemMeta meta = v.getItemMeta();
+            PersistentDataContainer pdc = meta.getPersistentDataContainer();
+            pdc.set(epochKey, PersistentDataType.LONG, epoch);
+            pdc.set(sigKey, PersistentDataType.STRING, moneySig(d.id(), epoch));
+            v.setItemMeta(meta);
+            return v;
+        }).clone();
         item.setAmount(Math.max(1, Math.min(amount, item.getMaxStackSize())));
         return item;
     }
@@ -159,15 +180,18 @@ public final class CurrencyItems {
         }
         if (kind.equals("money")) {
             String denomId = pdc.getOrDefault(denomKey, PersistentDataType.STRING, "");
-            if (denomId.isEmpty() || denomId.length() > 32 || !MessageDigest.isEqual(
-                    moneySig(denomId).getBytes(StandardCharsets.US_ASCII), sig.getBytes(StandardCharsets.US_ASCII))) {
+            // 輪次標籤型別不對當成偽造（get 型別不符會丟例外）
+            Long epoch = pdc.has(epochKey, PersistentDataType.LONG) ? pdc.get(epochKey, PersistentDataType.LONG)
+                    : pdc.has(epochKey) ? null : Long.valueOf(0);
+            if (denomId.isEmpty() || denomId.length() > 32 || epoch == null || !MessageDigest.isEqual(
+                    sign(denomId, epoch).getBytes(StandardCharsets.US_ASCII), sig.getBytes(StandardCharsets.US_ASCII))) {
                 return Identified.FORGED;
             }
             Denomination d = plugin.config().currencies().denomination(denomId);
             if (d == null) {
                 return Identified.UNKNOWN;
             }
-            return new Identified(Kind.MONEY, d, null, 0, d.currency());
+            return new Identified(Kind.MONEY, d, null, 0, d.currency(), epoch);
         }
         if (kind.equals("cheque")) {
             String serial = pdc.get(serialKey, PersistentDataType.STRING);
@@ -181,9 +205,20 @@ public final class CurrencyItems {
             if (c == null) {
                 return Identified.UNKNOWN;
             }
-            return new Identified(Kind.CHEQUE, null, serial, amount, c);
+            return new Identified(Kind.CHEQUE, null, serial, amount, c, 0);
         }
         return Identified.FORGED;
+    }
+
+    /** 辨識用的簽章：設定裡有的面額、常見的輪次才走快取，其他（物品上的任意值）直接算，不讓快取被灌爆。 */
+    private String sign(String denomId, long epoch) {
+        boolean known = plugin.config().currencies().denomination(denomId) != null;
+        if (known && (epoch == 0 || epoch == Circulation.UNTRACKED)) {
+            return moneySig(denomId, epoch);
+        }
+        String data = epoch == 0 ? "money|" + denomId : "money|" + denomId + "|" + epoch;
+        String cached = moneySigs.get(data);
+        return cached != null ? cached : signer.sign(data);
     }
 
     /** 是否是本插件的物品（不驗簽章，給介面快速判斷能不能放進存入區）。 */

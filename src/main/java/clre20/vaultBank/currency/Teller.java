@@ -46,6 +46,8 @@ public final class Teller {
     /** 同一幣種的存入物品。 */
     private static final class Group {
         final Map<Denomination, Long> money = new LinkedHashMap<>();
+        /** 其中記錄中（目前輪次）的數量，只有這些算回收。 */
+        final Map<Denomination, Long> tracked = new LinkedHashMap<>();
         final List<ItemStack> items = new ArrayList<>();
         final List<ItemStack> chequeItems = new ArrayList<>();
         final List<CurrencyItems.Identified> chequeIds = new ArrayList<>();
@@ -87,6 +89,9 @@ public final class Teller {
                     }
                     Group g = groups.computeIfAbsent(id.currency(), k -> new Group());
                     g.money.merge(id.denomination(), (long) item.getAmount(), Long::sum);
+                    if (plugin.circulation().tracked(id.denomination(), id.epoch())) {
+                        g.tracked.merge(id.denomination(), (long) item.getAmount(), Long::sum);
+                    }
                     g.items.add(item);
                     g.total = g.total.add(BigDecimal.valueOf(id.denomination().value() * item.getAmount()));
                 }
@@ -158,7 +163,8 @@ public final class Teller {
                     detail.append(',');
                 }
                 detail.append(d.value()).append('x').append(count);
-                if (plugin.circulation().redeemed(d, count) && plugin.circulation().shouldAlert(d)) {
+                long tracked = g.tracked.getOrDefault(d, 0L);
+                if (tracked > 0 && plugin.circulation().redeemed(d, tracked) && plugin.circulation().shouldAlert(d)) {
                     plugin.alerts().overRedeemed(d, plugin.circulation().minted(d), plugin.circulation().redeemed(d));
                 }
             }
@@ -170,7 +176,7 @@ public final class Teller {
                 } else {
                     // 不會發生（前面已檢查幣種與上限），保險起見把貨幣退回並撤銷回收數
                     returned.addAll(g.items);
-                    for (Map.Entry<Denomination, Long> e : sorted) {
+                    for (Map.Entry<Denomination, Long> e : g.tracked.entrySet()) {
                         plugin.circulation().redeemed(e.getKey(), -e.getValue());
                     }
                     accepted -= (int) sum(g.money);
@@ -268,7 +274,8 @@ public final class Teller {
             if (left <= 0) {
                 continue;
             }
-            ItemStack proto = plugin.items().money(e.getKey(), 1);
+            long epoch = plugin.circulation().epoch(e.getKey());
+            ItemStack proto = plugin.items().money(e.getKey(), 1, epoch);
             int max = proto.getMaxStackSize();
             for (int i = 0; i < copy.length && left > 0; i++) {
                 ItemStack s = copy[i];
@@ -281,7 +288,7 @@ public final class Teller {
             for (int i = 0; i < copy.length && left > 0; i++) {
                 if (copy[i] == null || copy[i].getType().isAir()) {
                     int add = Math.min(left, max);
-                    copy[i] = plugin.items().money(e.getKey(), add);
+                    copy[i] = plugin.items().money(e.getKey(), add, epoch);
                     left -= add;
                 }
             }
@@ -345,10 +352,11 @@ public final class Teller {
             Denomination d = e.getKey();
             int left = e.getValue();
             int max = plugin.items().maxStack(d);
+            long epoch = plugin.circulation().epoch(d);
             int given = 0;
             while (left > 0) {
                 int n = Math.min(left, max);
-                Map<Integer, ItemStack> rest = inv.addItem(plugin.items().money(d, n));
+                Map<Integer, ItemStack> rest = inv.addItem(plugin.items().money(d, n, epoch));
                 int notAdded = 0;
                 for (ItemStack s : rest.values()) {
                     notAdded += s.getAmount();
@@ -419,18 +427,17 @@ public final class Teller {
 
     // ---------- 管理員發放 ----------
 
-    /** 直接發放實體貨幣（不扣款），放不下的掉在腳下。 */
+    /** 直接發放實體貨幣（不扣款），放不下的掉在腳下。發放的貨幣不記錄流通量（存入時也不算回收）。 */
     public void mint(Player player, Denomination d, int count) {
         int left = count;
         int max = plugin.items().maxStack(d);
         while (left > 0) {
             int n = Math.min(left, max);
-            for (ItemStack s : player.getInventory().addItem(plugin.items().money(d, n)).values()) {
+            for (ItemStack s : player.getInventory().addItem(plugin.items().money(d, n, Circulation.UNTRACKED)).values()) {
                 player.getWorld().dropItemNaturally(player.getLocation(), s);
             }
             left -= n;
         }
-        plugin.circulation().minted(d, count);
     }
 
     /** 把物品還給玩家，放不下的掉在腳下。 */

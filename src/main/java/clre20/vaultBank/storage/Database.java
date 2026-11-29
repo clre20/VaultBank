@@ -81,6 +81,8 @@ public final class Database {
                 // 1.1.0 起：紀錄與支票多了幣種欄位（舊資料都是主貨幣）
                 addColumn(s, "logs", "currency", "TEXT NOT NULL DEFAULT 'yuan'");
                 addColumn(s, "cheques", "currency", "TEXT NOT NULL DEFAULT 'yuan'");
+                // 1.2.0 起：流通量有輪次（重置後進入下一輪；舊資料是第 0 輪）
+                addColumn(s, "circulation", "epoch", "INTEGER NOT NULL DEFAULT 0");
             }
             return null;
         }).get(30, TimeUnit.SECONDS);
@@ -376,9 +378,9 @@ public final class Database {
     public Map<String, long[]> loadCirculation() throws SQLException {
         Map<String, long[]> out = new HashMap<>();
         try (Statement s = connection.createStatement();
-             ResultSet rs = s.executeQuery("SELECT denom, minted, redeemed FROM circulation")) {
+             ResultSet rs = s.executeQuery("SELECT denom, minted, redeemed, epoch FROM circulation")) {
             while (rs.next()) {
-                out.put(rs.getString(1), new long[]{rs.getLong(2), rs.getLong(3)});
+                out.put(rs.getString(1), new long[]{rs.getLong(2), rs.getLong(3), rs.getLong(4)});
             }
         }
         return out;
@@ -389,12 +391,14 @@ public final class Database {
             return;
         }
         try (PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO circulation (denom, minted, redeemed) VALUES (?, ?, ?) "
-                        + "ON CONFLICT(denom) DO UPDATE SET minted = excluded.minted, redeemed = excluded.redeemed")) {
+                "INSERT INTO circulation (denom, minted, redeemed, epoch) VALUES (?, ?, ?, ?) "
+                        + "ON CONFLICT(denom) DO UPDATE SET minted = excluded.minted, redeemed = excluded.redeemed, "
+                        + "epoch = excluded.epoch")) {
             for (Map.Entry<String, long[]> e : values.entrySet()) {
                 ps.setString(1, e.getKey());
                 ps.setLong(2, e.getValue()[0]);
                 ps.setLong(3, e.getValue()[1]);
+                ps.setLong(4, e.getValue()[2]);
                 ps.addBatch();
             }
             ps.executeBatch();

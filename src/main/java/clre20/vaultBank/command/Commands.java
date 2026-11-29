@@ -583,9 +583,13 @@ public final class Commands implements TabExecutor {
                 "money", money(d.currency(), BigDecimal.valueOf(d.value())), "currency", plugin.currencyName(d.currency()));
     }
 
-    /** /vb audit [幣種]：流通量、未兌現支票、帳戶總額（支票統計在背景查詢）。 */
+    /** /vb audit [幣種]：流通量、未兌現支票、帳戶總額（支票統計在背景查詢）。/vb audit reset ...：重置流通量。 */
     private void audit(CommandSender sender, String[] args) {
         if (!check(sender, "vaultbank.admin.audit")) {
+            return;
+        }
+        if (args.length >= 2 && args[1].equalsIgnoreCase("reset")) {
+            auditReset(sender, args);
             return;
         }
         List<Currency> list;
@@ -626,6 +630,47 @@ public final class Commands implements TabExecutor {
                         plugin.messages().line(sender, "audit.accounts", "count", plugin.bank().size(), "amount", money(c, total));
                     }
                 }));
+    }
+
+    /**
+     * /vb audit reset &lt;all|幣種|面額&gt;：發行與回收歸零並進入下一輪。
+     * 之前提取的貨幣照樣能存入，只是不再計數，所以不會再誤報。
+     */
+    private void auditReset(CommandSender sender, String[] args) {
+        if (!check(sender, "vaultbank.admin.audit.reset")) {
+            return;
+        }
+        if (args.length != 3) {
+            plugin.messages().send(sender, "usage.audit-reset");
+            return;
+        }
+        String target = args[2];
+        List<Denomination> list = new ArrayList<>();
+        String label;
+        if (target.equalsIgnoreCase("all")) {
+            for (Currency c : plugin.config().currencies().all()) {
+                list.addAll(c.denominations());
+            }
+            label = plugin.messages().plain("audit.reset-all");
+        } else {
+            Currency c = cur(target);
+            if (c != null) {
+                list.addAll(c.denominations());
+                label = plugin.currencyName(c);
+            } else {
+                Denomination d = plugin.actions().parseDenomination(primary(), target);
+                if (d == null) {
+                    plugin.messages().send(sender, "audit.reset-unknown", "input", target);
+                    return;
+                }
+                list.add(d);
+                label = plugin.format(d.currency(), BigDecimal.valueOf(d.value()));
+            }
+        }
+        plugin.circulation().reset(list);
+        plugin.circulation().flushAsync();
+        plugin.messages().send(sender, "audit.reset-done", "target", label, "count", list.size());
+        plugin.getLogger().info(plugin.messages().console("audit-reset", "player", sender.getName(), "target", label));
     }
 
     // ---------- 補全 ----------
@@ -682,9 +727,29 @@ public final class Commands implements TabExecutor {
                 case 3 -> filter(denominationIds(), args[2]);
                 default -> List.of();
             };
-            case "audit" -> args.length == 2 ? filter(currencies(), args[1]) : List.of();
+            case "audit" -> auditTab(sender, args);
             default -> List.of();
         };
+    }
+
+    /** audit [幣種|reset]、audit reset &lt;all|幣種|面額&gt;。 */
+    private List<String> auditTab(CommandSender sender, String[] args) {
+        boolean canReset = sender.hasPermission("vaultbank.admin.audit.reset");
+        if (args.length == 2) {
+            List<String> o = new ArrayList<>(currencies());
+            if (canReset) {
+                o.add("reset");
+            }
+            return filter(o, args[1]);
+        }
+        if (args.length == 3 && canReset && args[1].equalsIgnoreCase("reset")) {
+            List<String> o = new ArrayList<>();
+            o.add("all");
+            o.addAll(currencies());
+            o.addAll(denominationIds());
+            return filter(o, args[2]);
+        }
+        return List.of();
     }
 
     /** withdraw [幣種|金額|面額] [幣種|數量] [幣種]。 */
