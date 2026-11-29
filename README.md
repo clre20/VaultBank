@@ -43,7 +43,7 @@ VaultBank 是一款專為 Paper 26.3 (標準穩定版) 伺服器設計的經濟�
 * **交易紀錄**：
   * 存提、轉帳、支票、管理員操作、其他插件透過 Vault 的存提（會記下是哪個插件）都有紀錄，預設保留 30 天後自動刪除。
 * **效能**：
-  * 所有餘額放在記憶體，變動只標記，每 5 秒批次寫入 SQLite；資料庫只用一條背景執行緒。
+  * 所有餘額放在記憶體，變動只標記，每 5 秒批次寫入 SQLite（預設）或 MySQL（storage.database，換類型時自動搬移舊資料）；資料庫只用一條背景執行緒。
   * 其他插件可以從任何執行緒呼叫 Vault，不會算錯或卡住主執行緒。
 * **所有文字都可自訂**：
   * 聊天訊息、介面、物品名稱與描述、後台訊息全部在 `messages.yml`。
@@ -145,7 +145,7 @@ VaultBank is an economy plugin for Paper 26.3 (標準穩定版) and a drop-in re
 * **3D resource pack**: Java models with thickness, delivered as a separate pack through [HttpHub](https://github.com/clre20/HttpHub); a Bedrock `.mcpack` and Geyser custom item mappings are generated and installed automatically. Each denomination's look is a model (`<id>.json`), an image extruded to 3D (`<id>.png`) or a vanilla item, in that order, from `plugins/VaultBank/textures/`.
 * **Chest GUI**: `/vb` opens the bank (deposit, withdraw, cheque, pay, history, payment toggle) and shows your balance and rank; the full leaderboard `/baltop` is admin-only; every GUI action also has a command.
 * **Transaction history**: kept 30 days by default, including Vault deposits and withdrawals by other plugins (with the plugin name).
-* **Performance**: balances live in memory and are written to SQLite in batches every 5 seconds on one background thread; Vault calls are safe from any thread.
+* **Performance**: balances live in memory and are written to SQLite (default) or MySQL in batches every 5 seconds on one background thread; Vault calls are safe from any thread.
 * **Customizable text** in `messages.yml`; missing keys in both files are filled in automatically.
 * **Update checker**: checks GitHub Releases on startup and with `/vb version`, cached 10 minutes; admins with `vaultbank.version` are reminded 3 seconds after joining.
 

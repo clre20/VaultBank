@@ -1,8 +1,8 @@
 package clre20.vaultBank.storage;
 
-import java.io.File;
+import org.bukkit.plugin.java.JavaPlugin;
+
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -41,74 +41,69 @@ public final class Database {
     public record Redemption(String serial, long time, String redeemer) {
     }
 
-    private final File file;
+    /** 搬移順序。 */
+    static final List<String> TABLES = List.of("accounts", "balances", "logs", "cheques", "circulation", "meta");
+
+    private final JavaPlugin plugin;
+    private final SqlStore.Settings settings;
     private final Logger logger;
     private final ExecutorService io = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "VaultBank-IO");
         t.setDaemon(true);
         return t;
     });
+    /** 只在 I/O 執行緒使用；每個工作開始前由 call() 確認連線（MySQL 斷線時自動重連）。 */
+    private SqlStore sql;
     private Connection connection;
 
-    public Database(File file, Logger logger) {
-        this.file = file;
-        this.logger = logger;
+    public Database(JavaPlugin plugin, SqlStore.Settings settings) {
+        this.plugin = plugin;
+        this.settings = settings;
+        this.logger = plugin.getLogger();
     }
 
     /** 開啟並建立資料表（等到完成才回傳）。 */
     public void open() throws Exception {
         call(() -> {
-            connection = DriverManager.getConnection("jdbc:sqlite:" + file.getAbsolutePath());
-            try (Statement s = connection.createStatement()) {
-                s.execute("PRAGMA journal_mode=WAL");
-                s.execute("PRAGMA synchronous=NORMAL");
-                s.execute("PRAGMA busy_timeout=5000");
-                s.execute("CREATE TABLE IF NOT EXISTS accounts (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, "
-                        + "balance TEXT NOT NULL, accepting INTEGER NOT NULL DEFAULT 1)");
-                s.execute("CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL, "
-                        + "type TEXT NOT NULL, uuid TEXT NOT NULL, other TEXT, other_name TEXT, amount TEXT NOT NULL, "
-                        + "balance TEXT, detail TEXT)");
-                s.execute("CREATE INDEX IF NOT EXISTS logs_uuid_time ON logs (uuid, time)");
-                s.execute("CREATE INDEX IF NOT EXISTS logs_time ON logs (time)");
-                s.execute("CREATE TABLE IF NOT EXISTS cheques (serial TEXT PRIMARY KEY, amount INTEGER NOT NULL, "
-                        + "issuer TEXT NOT NULL, issuer_name TEXT, issued INTEGER NOT NULL, redeemed INTEGER, redeemer TEXT)");
-                s.execute("CREATE TABLE IF NOT EXISTS circulation (denom TEXT PRIMARY KEY, minted INTEGER NOT NULL, "
-                        + "redeemed INTEGER NOT NULL)");
-                s.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)");
-                s.execute("CREATE TABLE IF NOT EXISTS balances (uuid TEXT NOT NULL, currency TEXT NOT NULL, "
-                        + "balance TEXT NOT NULL, PRIMARY KEY (uuid, currency))");
-                s.execute("CREATE INDEX IF NOT EXISTS balances_currency ON balances (currency)");
-                // 1.1.0 起：紀錄與支票多了幣種欄位（舊資料都是主貨幣）
-                addColumn(s, "logs", "currency", "TEXT NOT NULL DEFAULT 'yuan'");
-                addColumn(s, "cheques", "currency", "TEXT NOT NULL DEFAULT 'yuan'");
-                // 1.2.0 起：流通量有輪次（重置後進入下一輪；舊資料是第 0 輪）
-                addColumn(s, "circulation", "epoch", "INTEGER NOT NULL DEFAULT 0");
-            }
+            // 換資料庫類型時會先升級舊資料庫，再把資料搬過來（搬移可能較久，所以等待時間放寬）
+            sql = SqlStore.openAndMigrate(plugin, settings, TABLES, Database::schema);
+            connection = sql.connection();
+            sql.sqlite("PRAGMA journal_mode=WAL");
+            sql.sqlite("PRAGMA synchronous=NORMAL");
             return null;
-        }).get(30, TimeUnit.SECONDS);
+        }).get(10, TimeUnit.MINUTES);
     }
 
-    private static void addColumn(Statement s, String table, String column, String type) throws SQLException {
-        try (ResultSet rs = s.executeQuery("PRAGMA table_info(" + table + ")")) {
-            while (rs.next()) {
-                if (column.equalsIgnoreCase(rs.getString("name"))) {
-                    return;
-                }
-            }
-        }
-        s.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
+    /** 建立與升級資料表（可重複執行）。MySQL 的 TEXT 不能有預設值，有預設值的欄位用 {key}。 */
+    private static void schema(SqlStore db) throws SQLException {
+        db.execute("CREATE TABLE IF NOT EXISTS accounts (uuid {key} PRIMARY KEY, name {key} NOT NULL, "
+                + "balance {key} NOT NULL, accepting {int} NOT NULL DEFAULT 1)");
+        db.execute("CREATE TABLE IF NOT EXISTS logs (id {id}, `time` {int} NOT NULL, "
+                + "type {key} NOT NULL, uuid {key} NOT NULL, other {key}, other_name {key}, amount {key} NOT NULL, "
+                + "balance {key}, detail {text})");
+        db.createIndex("logs_uuid_time", "logs", "uuid, `time`", false);
+        db.createIndex("logs_time", "logs", "`time`", false);
+        db.execute("CREATE TABLE IF NOT EXISTS cheques (serial {key} PRIMARY KEY, amount {int} NOT NULL, "
+                + "issuer {key} NOT NULL, issuer_name {key}, issued {int} NOT NULL, redeemed {int}, redeemer {key})");
+        db.execute("CREATE TABLE IF NOT EXISTS circulation (denom {key} PRIMARY KEY, minted {int} NOT NULL, "
+                + "redeemed {int} NOT NULL)");
+        db.execute("CREATE TABLE IF NOT EXISTS meta (`key` {key} PRIMARY KEY, `value` {text})");
+        db.execute("CREATE TABLE IF NOT EXISTS balances (uuid {key} NOT NULL, currency {key} NOT NULL, "
+                + "balance {key} NOT NULL, PRIMARY KEY (uuid, currency))");
+        db.createIndex("balances_currency", "balances", "currency", false);
+        // 1.1.0 起：紀錄與支票多了幣種欄位（舊資料都是主貨幣）
+        db.addColumn("logs", "currency", "{key} NOT NULL DEFAULT 'yuan'");
+        db.addColumn("cheques", "currency", "{key} NOT NULL DEFAULT 'yuan'");
+        // 1.2.0 起：流通量有輪次（重置後進入下一輪；舊資料是第 0 輪）
+        db.addColumn("circulation", "epoch", "{int} NOT NULL DEFAULT 0");
     }
 
     /** 送出所有排隊中的工作並關閉連線，最多等 30 秒。 */
     public void close() {
         try {
             io.submit(() -> {
-                try {
-                    if (connection != null) {
-                        connection.close();
-                    }
-                } catch (SQLException e) {
-                    logger.log(Level.WARNING, "關閉資料庫失敗", e);
+                if (sql != null) {
+                    sql.close();
                 }
             });
             io.shutdown();
@@ -131,6 +126,9 @@ public final class Database {
         try {
             io.execute(() -> {
                 try {
+                    if (sql != null) {
+                        connection = sql.connection();
+                    }
                     f.complete(task.run());
                 } catch (Throwable t) {
                     logger.log(Level.WARNING, "資料庫操作失敗", t);
@@ -178,10 +176,8 @@ public final class Database {
         }
         boolean auto = connection.getAutoCommit();
         connection.setAutoCommit(false);
-        try (PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO accounts (uuid, name, balance, accepting) VALUES (?, ?, ?, ?) "
-                        + "ON CONFLICT(uuid) DO UPDATE SET name = excluded.name, balance = excluded.balance, "
-                        + "accepting = excluded.accepting")) {
+        try (PreparedStatement ps = connection.prepareStatement(sql.upsert("accounts",
+                List.of("uuid", "name", "balance", "accepting"), List.of("uuid"), List.of("name", "balance", "accepting")))) {
             for (AccountRow r : rows) {
                 ps.setString(1, r.uuid());
                 ps.setString(2, r.name());
@@ -191,9 +187,8 @@ public final class Database {
             }
             ps.executeBatch();
             if (!balances.isEmpty()) {
-                try (PreparedStatement pb = connection.prepareStatement(
-                        "INSERT INTO balances (uuid, currency, balance) VALUES (?, ?, ?) "
-                                + "ON CONFLICT(uuid, currency) DO UPDATE SET balance = excluded.balance")) {
+                try (PreparedStatement pb = connection.prepareStatement(sql.upsert("balances",
+                        List.of("uuid", "currency", "balance"), List.of("uuid", "currency"), List.of("balance")))) {
                     for (BalanceRow b : balances) {
                         pb.setString(1, b.uuid());
                         pb.setString(2, b.currency());
@@ -221,7 +216,7 @@ public final class Database {
         boolean auto = connection.getAutoCommit();
         connection.setAutoCommit(false);
         try (PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO logs (time, type, uuid, other, other_name, amount, balance, detail, currency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                "INSERT INTO logs (`time`, type, uuid, other, other_name, amount, balance, detail, currency) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             for (LogRow r : rows) {
                 ps.setLong(1, r.time());
                 ps.setString(2, r.type());
@@ -247,8 +242,8 @@ public final class Database {
     public List<LogRow> queryLogs(String uuid, long since, int offset, int limit) throws SQLException {
         List<LogRow> out = new ArrayList<>();
         try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT time, type, uuid, other, other_name, amount, balance, detail, currency FROM logs "
-                        + "WHERE uuid = ? AND time >= ? ORDER BY time DESC, id DESC LIMIT ? OFFSET ?")) {
+                "SELECT `time`, type, uuid, other, other_name, amount, balance, detail, currency FROM logs "
+                        + "WHERE uuid = ? AND `time` >= ? ORDER BY `time` DESC, id DESC LIMIT ? OFFSET ?")) {
             ps.setString(1, uuid);
             ps.setLong(2, since);
             ps.setInt(3, limit);
@@ -265,7 +260,7 @@ public final class Database {
 
     public int countLogs(String uuid, long since) throws SQLException {
         try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT COUNT(*) FROM logs WHERE uuid = ? AND time >= ?")) {
+                "SELECT COUNT(*) FROM logs WHERE uuid = ? AND `time` >= ?")) {
             ps.setString(1, uuid);
             ps.setLong(2, since);
             try (ResultSet rs = ps.executeQuery()) {
@@ -277,7 +272,7 @@ public final class Database {
     /** 刪除過期紀錄與過期且已兌現的支票，回傳刪除的紀錄筆數。 */
     public int cleanup(long cutoff) throws SQLException {
         int removed;
-        try (PreparedStatement ps = connection.prepareStatement("DELETE FROM logs WHERE time < ?")) {
+        try (PreparedStatement ps = connection.prepareStatement("DELETE FROM logs WHERE `time` < ?")) {
             ps.setLong(1, cutoff);
             removed = ps.executeUpdate();
         }
@@ -297,8 +292,8 @@ public final class Database {
         }
         boolean auto = connection.getAutoCommit();
         connection.setAutoCommit(false);
-        try (PreparedStatement ps = connection.prepareStatement(
-                "INSERT OR IGNORE INTO cheques (serial, amount, issuer, issuer_name, issued, currency) VALUES (?, ?, ?, ?, ?, ?)")) {
+        try (PreparedStatement ps = connection.prepareStatement(sql.insertIgnore("cheques",
+                List.of("serial", "amount", "issuer", "issuer_name", "issued", "currency")))) {
             for (ChequeRow r : rows) {
                 ps.setString(1, r.serial());
                 ps.setLong(2, r.amount());
@@ -390,10 +385,8 @@ public final class Database {
         if (values.isEmpty()) {
             return;
         }
-        try (PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO circulation (denom, minted, redeemed, epoch) VALUES (?, ?, ?, ?) "
-                        + "ON CONFLICT(denom) DO UPDATE SET minted = excluded.minted, redeemed = excluded.redeemed, "
-                        + "epoch = excluded.epoch")) {
+        try (PreparedStatement ps = connection.prepareStatement(sql.upsert("circulation",
+                List.of("denom", "minted", "redeemed", "epoch"), List.of("denom"), List.of("minted", "redeemed", "epoch")))) {
             for (Map.Entry<String, long[]> e : values.entrySet()) {
                 ps.setString(1, e.getKey());
                 ps.setLong(2, e.getValue()[0]);
@@ -408,7 +401,7 @@ public final class Database {
     // ---------- meta ----------
 
     public String meta(String key) throws SQLException {
-        try (PreparedStatement ps = connection.prepareStatement("SELECT value FROM meta WHERE key = ?")) {
+        try (PreparedStatement ps = connection.prepareStatement("SELECT `value` FROM meta WHERE `key` = ?")) {
             ps.setString(1, key);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getString(1) : null;
@@ -417,8 +410,8 @@ public final class Database {
     }
 
     public void setMeta(String key, String value) throws SQLException {
-        try (PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")) {
+        try (PreparedStatement ps = connection.prepareStatement(sql.upsert("meta",
+                List.of("key", "value"), List.of("key"), List.of("value")))) {
             ps.setString(1, key);
             ps.setString(2, value);
             ps.executeUpdate();

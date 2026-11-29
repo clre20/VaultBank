@@ -86,7 +86,10 @@ public final class VaultBank extends JavaPlugin implements Listener {
             config.load();
             messages.load();
             signer = Signer.load(new File(getDataFolder(), "secret.key"), getLogger());
-            database = new Database(new File(getDataFolder(), "data.db"), getLogger());
+            // storage.database：sqlite（預設，data.db）或 mysql
+            database = new Database(this, clre20.vaultBank.storage.SqlStore.Settings.load(this,
+                    org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new File(getDataFolder(), "config.yml"))
+                            .getConfigurationSection("storage.database"), "data.db", "vaultbank_"));
             database.open();
             bank = new Bank(this, database);
             bank.load();
