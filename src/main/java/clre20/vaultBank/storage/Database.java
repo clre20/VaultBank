@@ -132,6 +132,9 @@ public final class Database {
                     f.complete(task.run());
                 } catch (Throwable t) {
                     logger.log(Level.WARNING, clre20.vaultBank.config.ConsoleText.t("db-failed"), t);
+                    if (sql != null) {
+                        sql.markSuspect();
+                    }
                     f.completeExceptionally(t);
                 }
             });
