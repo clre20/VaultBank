@@ -1,6 +1,6 @@
 # VaultBank
 
-VaultBank 是一款專為 Paper 26.3 (標準穩定版) 伺服器設計的經濟插件。除了一般的銀行餘額、轉帳與排行榜，還支援**多幣種**與**幣種兌換**，並加入中世紀風格的**實體貨幣**（硬幣與鈔票）和**不記名支票**：玩家可以把餘額提領成物品拿去交易、放進箱子、賣給商店，再到銀行存回來。每一枚貨幣都有伺服器簽章，玩家無法偽造。
+VaultBank 是一款 Paper 26.1 以上的經濟插件。除了一般的銀行餘額、轉帳與排行榜，還支援**多幣種**與**幣種兌換**，並加入中世紀風格的**實體貨幣**（硬幣與鈔票）和**不記名支票**：玩家可以把餘額提領成物品拿去交易、放進箱子、賣給商店，再到銀行存回來。每一枚貨幣都有伺服器簽章，玩家無法偽造。
 
 ## 功能特性
 
@@ -133,31 +133,131 @@ currencies:
 
 # VaultBank
 
-VaultBank is an economy plugin for Paper 26.3 (標準穩定版) and a drop-in replacement for TheosisEconomy. Besides bank balances, payments and a leaderboard, it adds medieval-style **physical money** (coins and banknotes) and **bearer cheques**: players can withdraw their balance as items, trade them, store them in chests or sell them to shops, then deposit them back at the bank. Every coin carries a server signature, so players cannot forge money.
+VaultBank is an economy plugin for Paper 26.1+. Besides bank balances, payments and a leaderboard, it supports **multiple currencies** and **currency exchange**, and adds medieval-style **physical money** (coins and banknotes) and **bearer cheques**: players can withdraw their balance as items to trade, store in chests or sell to shops, then deposit them back at the bank. Every coin carries a server signature, so players can't forge money.
 
 ## Features
 
-* **Multiple currencies**: besides the Vault-bound yuan, add any currency under `currencies`, each with its own bank balance, decimals, cap, payment/cheque/interest rules and per-feature toggles. A **penguin coin** (disabled by default) ships with an embossed ancient-silver 3D model. Balances can be imported once from ExcellentEconomy. Other plugins use any currency through the `VaultBankAPI` service (for example AetherMart's `type: vaultbank`).
-* **Currency exchange** (disabled by default): each pair can be one-way (`allow-reverse: false`; the default yuan → penguin pair cannot be exchanged back); fixed rates, or floating rates driven by server-wide trading (constant-product, so splitting or round-tripping trades never profits), with rate limits, fees and re-quoting before confirmation.
-* **PlaceholderAPI**: `%vaultbank_balance_<currency>%`, `%vaultbank_balance_formatted_<currency>%`, `%vaultbank_rank_<currency>%`, `%vaultbank_rate_<from>_<to>%`.
-* **Full economy plugin**: provides Vault economy, so shops and other Vault plugins work unchanged; decimal balances (2 places by default), balance cap, starting balance, minimum payment and payment fee; imports every TheosisEconomy account on first start (read-only, once).
-* **Physical money**: coins of 1 (copper), 5 (iron), 10 (silver) and 50 (gold); banknotes of 100 (green), 500 (blue) and 1000 (purple). Coins of the same value are identical and stack, so villagers and trading plugins treat them as the same item. Withdraw by letting the teller split the amount automatically, or pick denominations yourself.
-* **Bearer cheques**: any whole amount; each has a unique serial and can be cashed only once.
-* **Anti-counterfeit**: items are signed with a server key; minted and redeemed counts per denomination are tracked and admins are alerted when more is redeemed than was minted; saves are ordered so a crash never leaves both the money and the items.
-* **3D resource pack**: Java models with thickness, delivered as a separate pack through [HttpHub](https://github.com/clre20/HttpHub) (or a built-in HTTP server), or merged with other plugins' packs by [MCPackHub](https://github.com/clre20/MCPackHub); a Bedrock `.mcpack` and Geyser custom item mappings are generated and installed automatically. Each denomination's look is a model (`<id>.json`), an image extruded to 3D (`<id>.png`) or a vanilla item, in that order, from `plugins/VaultBank/textures/`.
-* **Chest GUI**: `/vb` opens the bank (deposit, withdraw, cheque, pay, history, payment toggle) and shows your balance and rank; the full leaderboard `/baltop` is admin-only; every GUI action also has a command.
-* **Transaction history**: kept 30 days by default, including Vault deposits and withdrawals by other plugins (with the plugin name).
-* **Performance**: balances live in memory and are written to SQLite (default) or MySQL in batches every 5 seconds on one background thread; Vault calls are safe from any thread.
-* **Customizable text** in `messages.yml`; missing keys in both files are filled in automatically.
-* **Update checker**: checks GitHub Releases on startup and with `/vb version`, cached 10 minutes; admins with `vaultbank.version` are reminded 3 seconds after joining.
+* **A complete economy plugin**:
+  * Provides the Vault economy, so shops, auctions, online rewards and other Vault plugins work without any changes.
+  * Decimal balances (2 places by default), a balance cap and a starting balance; payments can have a minimum amount and a fee.
+  * Imports every TheosisEconomy account on first start (read-only, once).
+* **Multiple currencies**:
+  * Besides the Vault-bound "yuan", add any currency under `currencies` in `config.yml`; each has its own bank balance, decimals, cap, payment and cheque rules, and interest.
+  * Each currency switches payments, cheques, interest, leaderboard and physical money on or off separately.
+  * Ships with **penguin coins** (disabled by default): 1 penguin coin each, an ancient silver coin with an embossed penguin as a 3D model.
+  * Balances of one ExcellentEconomy currency can be imported once (read directly from SQLite, or through its API with MySQL).
+  * Other plugins can use any currency through the `VaultBankAPI` service, e.g. `type: vaultbank` in [AetherMart](https://github.com/clre20/AetherMart).
+* **Currency exchange** (disabled by default):
+  * Each pair can allow or forbid the reverse direction (`allow-reverse`); the default yuan → penguin pair is one-way.
+  * **Fixed rates**, or **floating rates**: server-wide trading moves the rate, which drifts back to the base when nobody trades; rates have limits and a fee can be charged.
+  * Floating rates use a constant product, so splitting a trade or trading back and forth never earns extra.
+  * The `/vb exchange` GUI quotes first and then asks for confirmation; if the rate gets worse before you confirm, it quotes again.
+* **PlaceholderAPI**: `%vaultbank_balance_<currency>%`, `%vaultbank_balance_formatted_<currency>%`, `%vaultbank_rank_<currency>%`, `%vaultbank_rate_<from>_<to>%`, `%vaultbank_currency_<currency>%` (no currency = yuan).
+* **Physical money**:
+  * Coins: 1 copper, 5 iron, 10 silver, 50 gold; banknotes: 100 green, 500 blue, 1000 purple.
+  * Every coin of the same value is identical, stacks and counts as the same item.
+  * Withdraw by letting the **system pick denominations** (largest first) or **choose denominations and amounts yourself**; you're told right away if they don't fit.
+* **Bearer cheques**:
+  * Write a cheque for any whole amount from your balance; whoever holds it can cash it at the bank.
+  * Each cheque has a unique serial and can be cashed only once; copies are rejected.
+* **Anti-counterfeit and anti-duplication**:
+  * Money and cheques carry a signature made with the server key; renaming, re-skinning or adding tags by hand can't make depositable money.
+  * Minted and redeemed counts are tracked per denomination; when more is redeemed than minted (someone duplicated money through a bug), admins are alerted.
+  * Deposits and withdrawals save in an order that never leaves both, so a crash can't leave the money and the items at the same time.
+* **3D resource pack**:
+  * Java: coins, banknotes and cheques are 3D models with thickness, sent through [HttpHub](https://github.com/clre20/HttpHub) as a separate pack that doesn't replace other plugins' packs; without HttpHub the plugin runs its own HTTP server (`resource-pack.java.self-host`).
+  * With [MCPackHub](https://github.com/clre20/MCPackHub) installed, the Java and Bedrock packs are merged with other plugins' packs and sent as one (`resource-pack.use-mcpackhub`).
+  * Bedrock: a `.mcpack` and Geyser custom item mappings are generated and put into the Geyser folder.
+  * Looks live in `plugins/VaultBank/textures/`, named by denomination id: a **model** `<id>.json` (e.g. exported from Blockbench) first, then an **image** `<id>.png` (thickness added automatically), otherwise the configured **vanilla item**; run `/vb reload` after changes.
+* **Chest GUI**:
+  * `/vb` opens the bank: deposit, withdraw, cheques, payments, exchange, history and the payment toggle, with your balance and rank for every currency.
+  * One deposit screen for all currencies; money and cheques dropped in go to their own currency.
+  * Everything the GUI does also has a command.
+  * Bedrock players (Geyser / Floodgate) see currency icons too, and amounts are entered in a Bedrock input form instead of chat.
+* **Transaction history**:
+  * Deposits, withdrawals, payments, cheques, admin actions and Vault deposits/withdrawals by other plugins (with the plugin name) are recorded and deleted after 30 days by default.
+* **Performance**:
+  * All balances are kept in memory; changes are only marked and batch-written every 5 seconds to SQLite (default) or MySQL (storage.database; data is migrated when you switch), on one background thread.
+  * Other plugins can call Vault from any thread without wrong results or blocking the main thread.
+* **All text is customizable**:
+  * Chat messages, GUIs, item names and lore, and console messages are all in `messages.yml`.
+  * Missing keys in `config.yml` and `messages.yml` are added on start and `/vb reload`, keeping your values.
+* **Update checker**:
+  * Checks GitHub Releases once in the background on start, or manually with `/vb version`; results are cached for 10 minutes with no polling.
+  * Admins with `vaultbank.version` get a notice 3 seconds after joining when a new version is out; both can be turned off in `config.yml`.
 
 ## Commands & Permissions
 
-The main command is `/vaultbank` (alias `/vb`). See the table above; `/money`, `/pay`, `/baltop` and `/eco` are shortcuts. `vaultbank.player` grants all player permissions, `vaultbank.admin` all admin permissions.
+Main command: `/vaultbank` (alias `/vb`).
 
-## Installation
+| Command | Description | Executor | Permission Node | Default |
+| :--- | :--- | :--- | :--- | :--- |
+| `/vb` or `/vb menu` | Open the bank menu | Player | `vaultbank.use` | Everyone |
+| `/vb help` | Show command help | Player / Console | None | Everyone |
+| `/vb balance [player]`, `/money [player]` | Your (or someone's) balance and rank | Player / Console | `vaultbank.balance` (others: `vaultbank.balance.others`) | Everyone (others: OP) |
+| `/vb pay <player> <amount> [currency]`, `/pay` | Pay someone (offline players too) | Player | `vaultbank.pay` | Everyone |
+| `/vb paytoggle` | Turn receiving payments on or off | Player | `vaultbank.paytoggle` | Everyone |
+| `/vb baltop [currency] [page]`, `/baltop` | Balance leaderboard (players only see their own rank, in `/money` and the `/vb` menu) | Player / Console | `vaultbank.baltop` | OP |
+| `/vb deposit [hand\|all]` | Deposit money and cheques from your hand or inventory; no argument opens the deposit GUI | Player | `vaultbank.deposit` | Everyone |
+| `/vb withdraw [amount] [currency]` | Withdraw with denominations picked for you; no argument opens the withdraw GUI (`/vb withdraw <currency>` opens that currency) | Player | `vaultbank.withdraw` | Everyone |
+| `/vb withdraw <denomination> <count> [currency]` | Withdraw specific denominations, e.g. `/vb withdraw 100 5`, `/vb withdraw 1 20 penguin` | Player | `vaultbank.withdraw` | Everyone |
+| `/vb cheque [amount] [currency]` | Write a cheque; without an amount you type it in chat | Player | `vaultbank.cheque` | Everyone |
+| `/vb exchange [<from> <to> <amount>]` | Exchange currencies; no argument opens the exchange GUI | Player | `vaultbank.exchange` | Everyone |
+| `/vb exchange rates` | Show current rates | Player / Console | `vaultbank.exchange` | Everyone |
+| `/vb log [page]` | Your transaction history | Player | `vaultbank.log` | Everyone |
+| `/vb log <player> [page]` | Someone else's history | Player / Console | `vaultbank.log.others` | OP |
+| `/vb eco <give\|take\|set\|reset> <player> [amount] [currency]`, `/eco` | Manage player balances | Player / Console | `vaultbank.admin.eco` | OP |
+| `/vb give <player> <denomination> [count]` | Hand out physical money directly (not charged, not counted as minted); other currencies use the denomination name, e.g. `penguin_1` | Player / Console | `vaultbank.admin.give` | OP |
+| `/vb audit [currency]` | Money in circulation, uncashed cheques and total balances per currency | Player / Console | `vaultbank.admin.audit` | OP |
+| `/vb audit reset <all\|currency\|denomination>` | Reset circulation (minted and redeemed back to zero); money withdrawn earlier can still be deposited but no longer counts | Player / Console | `vaultbank.admin.audit.reset` | OP |
+| `/vb reload` | Reload settings, text and the resource pack | Player / Console | `vaultbank.reload` | OP |
+| `/vb version` | Show the version and check for updates; admins are reminded on join when one is out | Player / Console | `vaultbank.version` | OP |
 
-1. Requires Vault. MCPackHub or HttpHub is recommended for pack delivery (VaultBank hosts the pack itself otherwise); Geyser for Bedrock players.
-2. Switching from TheosisEconomy: stop the server, remove the TheosisEconomy jar (keep its folder), add VaultBank and start. Balances are imported automatically.
-3. If you use EssentialsX, disable its `/money`, `/eco`, `/baltop` and `/pay`.
-4. Bedrock: restart once after the first start so Geyser loads the pack and custom items.
+> Players with `vaultbank.admin.alert` are warned about forged money, cheques cashed twice and abnormal circulation. `vaultbank.player` includes every player permission, `vaultbank.admin` every admin permission, and `vaultbank.*` everything.
+
+## Installation & Configuration
+
+1. Requires [Vault](https://www.spigotmc.org/resources/vault.34315/). [MCPackHub](https://github.com/clre20/MCPackHub) or [HttpHub](https://github.com/clre20/HttpHub) is recommended; without them the plugin serves the pack itself. Bedrock players need Geyser.
+2. **Switching from TheosisEconomy**: stop the server → remove the TheosisEconomy jar (keep the `plugins/TheosisEconomy/` folder) → add VaultBank → start. The console shows how many accounts and how much was imported. If TheosisEconomy is still installed, VaultBank doesn't take over the economy and says so in the console.
+3. With EssentialsX, disable its `/money`, `/eco`, `/baltop` and `/pay`, or point those commands to VaultBank in `commands.yml`.
+4. Bedrock: restart once after the first start so Geyser loads VaultBank's pack and custom items (also after adding currencies or denominations).
+5. **Switching from ExcellentEconomy**: put the ExcellentEconomy currency id in `currencies.<currency>.import.excellent-economy`, set that currency's `enabled` to `true` and run `/vb reload`. After the console shows the result, remove ExcellentEconomy (while installed it also takes `/money` and `/pay`). Each currency is imported only once.
+
+```yaml
+# config.yml: enable penguin coins and import ExcellentEconomy's penguin currency
+currencies:
+  penguin:
+    enabled: true
+    import:
+      excellent-economy: "penguin"
+```
+
+| Option | Description |
+| :--- | :--- |
+| `currency.decimal-places` / `default-balance` / `max-balance` | Decimals, starting balance, balance cap |
+| `denominations.*` | Whether each "yuan" denomination can be withdrawn |
+| `currencies.<currency>.*` | Other currencies: on/off, decimals, cap, feature toggles, payment / cheque / interest rules, ExcellentEconomy import, denominations and looks |
+| `exchange.*` | Exchange on/off, fee, fixed or floating rate per pair |
+| `storage.save-interval-seconds` | Balance batch-write interval |
+| `baltop.*` | Leaderboard refresh interval, entries per page, minimum balance to be listed |
+| `pay.min-amount` / `fee-percent` | Minimum payment, payment fee |
+| `withdraw.max-items` | Max coins / notes per withdrawal |
+| `cheque.min-amount` / `max-amount` / `fee-percent` | Cheque limits and fee |
+| `interest.*` | Interest (off by default): rate, interval, cap, online players only |
+| `logs.*` | History on/off, days to keep, whether to log other plugins' deposits and withdrawals |
+| `anti-counterfeit.alert-admins` / `confiscate-invalid` | Alert admins, confiscate forged items |
+| `resource-pack.use-mcpackhub` | Hand the packs to MCPackHub when it is installed |
+| `resource-pack.java.*` | Pack on/off, required, custom URL and built-in HTTP server when there's no HttpHub |
+| `resource-pack.bedrock.*` | Put the pack into Geyser automatically, Geyser folder location |
+| `resource-pack.model.*` | 3D model thickness |
+| `gui.chat-input-timeout-seconds` / `action-cooldown-ms` / `bedrock-open-delay-ticks` | Chat input timeout, minimum time between actions, delay when switching Bedrock GUIs |
+| `migration.import-theosis-economy` | Import TheosisEconomy on first start |
+| `update-checker.*` | Check for updates on start, notify on join |
+
+## Anti-counterfeit Notes
+
+* The key is `plugins/VaultBank/secret.key`, generated on first start. **Never share it.** Deleting it and restarting creates a new key and invalidates every coin and cheque already issued.
+* Money copied in creative mode has a valid signature; only creative-mode admins can do that, and the circulation in `/vb audit` will look abnormal.
+* Circulation only tracks money **withdrawn from the bank**: withdrawing adds to minted, and depositing that money back adds to redeemed. Money from `/vb give` isn't tracked and doesn't count as redeemed when deposited, so admin hand-outs are no longer mistaken for duplication.
+* If the numbers are already off (e.g. admins handed out money before an update), reset them with `/vb audit reset`: minted and redeemed go back to zero for a new round; money withdrawn earlier can still be deposited but no longer counts.
+* Money from different rounds and from admin hand-outs looks the same but doesn't stack together.
