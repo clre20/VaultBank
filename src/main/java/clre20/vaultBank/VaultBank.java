@@ -173,7 +173,7 @@ public final class VaultBank extends JavaPlugin implements Listener {
             }
         }
         if (getServer().getPluginManager().isPluginEnabled("HttpHub") && clre20.httpHub.api.HttpHubAPI.isAvailable()) {
-            clre20.httpHub.api.HttpHubAPI.registerUpdateCheck(this, "clre20/VaultBank", getPluginMeta().getVersion(), "vaultbank.version", null);
+            if (config().updateCheckOnStartup()) clre20.httpHub.api.HttpHubAPI.registerUpdateCheck(this, clre20.vaultBank.update.UpdateChecker.REPO, getPluginMeta().getVersion(), "vaultbank.version", null);
         } else {
             updateNotifier.checkOnStartup();
         }
