@@ -39,7 +39,7 @@ public final class Signer {
             } catch (IllegalArgumentException ignored) {
                 // 下面當成壞掉處理
             }
-            throw new IOException(file.getName() + " 格式錯誤；如果要重新產生，刪掉它再啟動（舊的貨幣與支票會失效）");
+            throw new IOException(clre20.vaultBank.config.ConsoleText.t("key-broken", "file", file.getName()));
         }
         byte[] k = new byte[KEY_BYTES];
         new SecureRandom().nextBytes(k);
@@ -50,7 +50,7 @@ public final class Signer {
         } catch (UnsupportedOperationException | IOException ignored) {
             // Windows 等不支援 POSIX 權限
         }
-        logger.info("已產生新的密鑰 " + file.getName() + "，請勿外流");
+        logger.info(clre20.vaultBank.config.ConsoleText.t("key-generated", "file", file.getName()));
         return new Signer(k);
     }
 

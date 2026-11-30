@@ -68,7 +68,7 @@ public final class PackService implements Listener {
             PackBuilder.Built b = new PackBuilder(plugin).build();
             File out = new File(dataDir, "pack");
             if (!out.isDirectory() && !out.mkdirs()) {
-                throw new IOException("無法建立 " + out);
+                throw new IOException(clre20.vaultBank.config.ConsoleText.t("folder-failed", "path", out));
             }
             writeIfChanged(new File(out, "VaultBank-java.zip"), b.javaZip());
             writeIfChanged(new File(out, "VaultBank.mcpack"), b.bedrockPack());
@@ -378,7 +378,7 @@ public final class PackService implements Listener {
         }
         File parent = file.getParentFile();
         if (!parent.isDirectory() && !parent.mkdirs()) {
-            throw new IOException("無法建立 " + parent);
+            throw new IOException(clre20.vaultBank.config.ConsoleText.t("folder-failed", "path", parent));
         }
         File tmp = new File(parent, file.getName() + ".tmp");
         Files.write(tmp.toPath(), data);

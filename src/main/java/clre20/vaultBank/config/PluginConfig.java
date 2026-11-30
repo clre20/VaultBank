@@ -100,7 +100,7 @@ public final class PluginConfig {
 
     public void load() {
         YamlFiles.Loaded loaded = YamlFiles.load(plugin, "config.yml",
-                (file, info) -> plugin.getLogger().warning(file + " 讀取失敗，已備份為 " + info + "，這次使用預設設定"));
+                (file, info) -> plugin.getLogger().warning(ConsoleText.t("yaml-broken-config", "file", file, "backup", info)));
         lastFilled = loaded.filled();
         YamlConfiguration c = loaded.yaml();
 
@@ -192,7 +192,7 @@ public final class PluginConfig {
                 Currency to = currencies.get(e.getString("to", ""));
                 BigDecimal rate = dec(e, "rate", "0");
                 if (from == null || to == null || from == to || rate.signum() <= 0) {
-                    plugin.getLogger().warning("config.yml exchange.pairs." + name + "：from／to 要是不同的幣種，rate 要大於 0，已略過");
+                    plugin.getLogger().warning(ConsoleText.t("bad-exchange-pair", "name", name));
                     continue;
                 }
                 boolean floating = e.getString("mode", "fixed").trim().equalsIgnoreCase("floating");

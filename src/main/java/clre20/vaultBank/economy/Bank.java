@@ -62,7 +62,7 @@ public final class Bank {
             try {
                 balance = scale(new BigDecimal(row.balance()));
             } catch (NumberFormatException e) {
-                plugin.getLogger().warning("帳戶 " + row.uuid() + " 的餘額格式錯誤（" + row.balance() + "），以 0 載入");
+                plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("bad-balance", "uuid", row.uuid(), "value", row.balance()));
                 balance = scale(BigDecimal.ZERO);
                 dirty.add(id);
             }
@@ -86,7 +86,7 @@ public final class Bank {
                     a.balance(b.currency(), new BigDecimal(b.balance()));
                 }
             } catch (IllegalArgumentException e) {
-                plugin.getLogger().warning("帳戶 " + b.uuid() + " 的 " + b.currency() + " 餘額格式錯誤（" + b.balance() + "），略過");
+                plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("bad-currency-balance", "uuid", b.uuid(), "currency", b.currency(), "value", b.balance()));
             }
         }
     }
@@ -457,7 +457,7 @@ public final class Bank {
         if (queuedLogs.get() >= MAX_QUEUED_LOGS) {
             if (!logOverflowWarned) {
                 logOverflowWarned = true;
-                plugin.getLogger().warning("交易紀錄排隊太多，暫時不記錄新的紀錄（資料庫可能寫入失敗）");
+                plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("log-queue-full"));
             }
             return;
         }
@@ -531,7 +531,7 @@ public final class Bank {
                 return null;
             }).get(30, java.util.concurrent.TimeUnit.SECONDS);
         } catch (Exception e) {
-            plugin.getLogger().warning("關服存檔失敗：" + e);
+            plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("shutdown-save-failed", "reason", e));
         }
     }
 }

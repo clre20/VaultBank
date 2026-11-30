@@ -79,9 +79,11 @@ public final class VaultBank extends JavaPlugin implements Listener {
      */
     @Override
     public void onLoad() {
+        clre20.vaultBank.config.ConsoleText.init(this);
+        clre20.vaultBank.storage.SqlStore.setText(clre20.vaultBank.config.ConsoleText::t);
         try {
             if (!getDataFolder().isDirectory() && !getDataFolder().mkdirs()) {
-                throw new IllegalStateException("無法建立資料夾 " + getDataFolder());
+                throw new IllegalStateException(clre20.vaultBank.config.ConsoleText.t("folder-failed", "path", getDataFolder()));
             }
             config.load();
             messages.load();
@@ -106,7 +108,7 @@ public final class VaultBank extends JavaPlugin implements Listener {
         } catch (Throwable t) {
             loadFailed = true;
             economyActive = false;
-            getLogger().log(Level.SEVERE, "VaultBank 載入失敗，經濟功能不會啟用", t);
+            getLogger().log(Level.SEVERE, clre20.vaultBank.config.ConsoleText.t("load-failed"), t);
         }
     }
 
@@ -169,7 +171,7 @@ public final class VaultBank extends JavaPlugin implements Listener {
             try {
                 new clre20.vaultBank.hook.PlaceholderHook(this).register();
             } catch (Throwable t) {
-                getLogger().warning("PlaceholderAPI 變數註冊失敗：" + t);
+                getLogger().warning(clre20.vaultBank.config.ConsoleText.t("papi-failed", "reason", t));
             }
         }
         if (getServer().getPluginManager().isPluginEnabled("HttpHub") && clre20.httpHub.api.HttpHubAPI.isAvailable()) {

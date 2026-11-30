@@ -77,7 +77,7 @@ public final class Currencies {
                 continue;
             }
             if (!CURRENCY_ID.matcher(id).matches() || out.currencies.containsKey(id)) {
-                warn.accept("currencies." + id, "幣種名稱只能用 a-z、0-9、_（最多 16 字），且不能和其他幣種重複");
+                warn.accept("currencies." + id, clre20.vaultBank.config.ConsoleText.t("bad-currency-id"));
                 continue;
             }
             int scale = clamp(s.getInt("decimal-places", 0), 0, 4);
@@ -107,12 +107,12 @@ public final class Currencies {
                     }
                     if (!DENOM_ID.matcher(did).matches() || out.denoms.containsKey(did) || RESERVED.contains(did)) {
                         warn.accept("currencies." + id + ".denominations." + did,
-                                "面額名稱只能用 a-z、0-9、_（最多 32 字），且所有幣種之間不能重複");
+                                clre20.vaultBank.config.ConsoleText.t("bad-denomination-id"));
                         continue;
                     }
                     long value = d.getLong("value", 0);
                     if (value <= 0 || value > 1_000_000_000L || c.byValue(value) != null) {
-                        warn.accept("currencies." + id + ".denominations." + did + ".value", "面額要是 1～1000000000 的整數，且同幣種不能重複");
+                        warn.accept("currencies." + id + ".denominations." + did + ".value", clre20.vaultBank.config.ConsoleText.t("bad-denomination-value"));
                         continue;
                     }
                     String material = d.getString("material", "gold_nugget").trim().toLowerCase(Locale.ROOT);
@@ -120,7 +120,7 @@ public final class Currencies {
                         material = material.substring(10);
                     }
                     if (!MATERIAL.matcher(material).matches()) {
-                        warn.accept("currencies." + id + ".denominations." + did + ".material", "物品名稱格式錯誤，改用 gold_nugget");
+                        warn.accept("currencies." + id + ".denominations." + did + ".material", clre20.vaultBank.config.ConsoleText.t("bad-denomination-material"));
                         material = "gold_nugget";
                     }
                     Denomination den = new Denomination(c, did, value, d.getBoolean("enabled", true),

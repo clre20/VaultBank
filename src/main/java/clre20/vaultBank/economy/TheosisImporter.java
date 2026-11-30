@@ -40,7 +40,7 @@ public final class TheosisImporter {
                 return;
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("無法確認 TheosisEconomy 匯入狀態，這次不匯入：" + e);
+            plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("theosis-state-unknown", "reason", e));
             return;
         }
         File[] files = dir.listFiles((d, name) -> FILE.matcher(name).matches());
@@ -97,7 +97,7 @@ public final class TheosisImporter {
                 return null;
             }).get();
         } catch (Exception e) {
-            plugin.getLogger().warning("無法記錄匯入狀態：" + e);
+            plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("theosis-state-failed", "reason", e));
         }
         plugin.getLogger().info(plugin.messages().console("import-done",
                 "imported", imported, "skipped", skipped, "failed", failed, "total", total.toPlainString()));

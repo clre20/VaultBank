@@ -64,7 +64,7 @@ public final class Appearance {
     public void reload() {
         File dir = new File(plugin.getDataFolder(), "textures");
         if (!dir.isDirectory() && !dir.mkdirs()) {
-            plugin.getLogger().warning("無法建立 " + dir);
+            plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("folder-failed", "path", dir));
         }
         for (String name : BUILTIN) {
             File f = new File(dir, name);
@@ -74,7 +74,7 @@ public final class Appearance {
                     try {
                         Files.write(f.toPath(), b);
                     } catch (IOException e) {
-                        plugin.getLogger().warning("無法寫入 " + f + "：" + e.getMessage());
+                        plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("write-failed", "file", f, "reason", e.getMessage()));
                     }
                 }
             }
@@ -144,7 +144,7 @@ public final class Appearance {
             if (!root.isJsonObject() || !root.getAsJsonObject().has("elements")
                     || !root.getAsJsonObject().get("elements").isJsonArray()
                     || root.getAsJsonObject().getAsJsonArray("elements").size() > 4096) {
-                throw new IllegalArgumentException("缺少 elements 或方塊太多");
+                throw new IllegalArgumentException(clre20.vaultBank.config.ConsoleText.t("model-no-elements"));
             }
             JsonObject model = root.getAsJsonObject().deepCopy();
             model.remove("parent");
@@ -165,7 +165,7 @@ public final class Appearance {
                     name = name.substring(0, name.length() - 4);
                 }
                 if (!NAME.matcher(name).matches()) {
-                    throw new IllegalArgumentException("貼圖名稱只能用 a-z、0-9、_、-：" + ref);
+                    throw new IllegalArgumentException(clre20.vaultBank.config.ConsoleText.t("model-bad-texture-name", "name", ref));
                 }
                 byte[] png = textures.get(name);
                 if (png == null) {
@@ -174,14 +174,14 @@ public final class Appearance {
                         png = builtin("textures/" + name + ".png");
                     }
                     if (png == null || !anyTexture(png)) {
-                        throw new IllegalArgumentException("找不到貼圖 " + name + ".png（要放在 textures/）");
+                        throw new IllegalArgumentException(clre20.vaultBank.config.ConsoleText.t("model-texture-missing", "name", name));
                     }
                     textures.put(name, png);
                 }
                 refs.addProperty(key, "vaultbank:item/" + name);
             }
             if (textures.isEmpty()) {
-                throw new IllegalArgumentException("模型沒有用到任何貼圖");
+                throw new IllegalArgumentException(clre20.vaultBank.config.ConsoleText.t("model-no-texture"));
             }
             model.add("textures", refs);
             if (!model.has("display")) {

@@ -56,7 +56,7 @@ public final class ExcellentImporter {
                 continue;
             }
             if (!SAFE.matcher(source).matches()) {
-                plugin.getLogger().warning("config.yml currencies." + c.id() + ".import.excellent-economy 只能用 a-z、0-9、_");
+                plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("bad-excellent-id", "currency", c.id()));
                 continue;
             }
             start(plugin, c, source);
@@ -147,7 +147,7 @@ public final class ExcellentImporter {
                 }
             }
             if (table == null) {
-                throw new IllegalStateException("data.db 裡找不到 excellenteconomy_users 表格");
+                throw new IllegalStateException(clre20.vaultBank.config.ConsoleText.t("excellent-no-table"));
             }
             Set<String> columns = new HashSet<>();
             try (ResultSet rs = s.executeQuery("PRAGMA table_info(\"" + table + "\")")) {
@@ -156,7 +156,7 @@ public final class ExcellentImporter {
                 }
             }
             if (!columns.contains(column)) {
-                throw new IllegalStateException("找不到貨幣欄位 " + column + "（現有：" + columns + "）");
+                throw new IllegalStateException(clre20.vaultBank.config.ConsoleText.t("excellent-no-column", "column", column, "columns", columns));
             }
             try (ResultSet rs = s.executeQuery("SELECT uuid, name, \"" + column + "\" FROM \"" + table + "\"")) {
                 while (rs.next()) {

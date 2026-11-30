@@ -108,7 +108,7 @@ public final class Database {
             });
             io.shutdown();
             if (!io.awaitTermination(30, TimeUnit.SECONDS)) {
-                logger.warning("資料庫關閉逾時，可能有資料沒寫完");
+                logger.warning(clre20.vaultBank.config.ConsoleText.t("db-close-timeout"));
                 io.shutdownNow();
             }
         } catch (InterruptedException e) {
@@ -131,7 +131,7 @@ public final class Database {
                     }
                     f.complete(task.run());
                 } catch (Throwable t) {
-                    logger.log(Level.WARNING, "資料庫操作失敗", t);
+                    logger.log(Level.WARNING, clre20.vaultBank.config.ConsoleText.t("db-failed"), t);
                     f.completeExceptionally(t);
                 }
             });

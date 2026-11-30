@@ -26,8 +26,9 @@ public final class Messages {
 
     public void load() {
         YamlFiles.Loaded loaded = YamlFiles.load(plugin, "messages.yml",
-                (file, info) -> plugin.getLogger().warning(file + " 讀取失敗，已備份為 " + info + "，這次使用預設文字"));
+                (file, info) -> plugin.getLogger().warning(ConsoleText.t("yaml-broken-messages", "file", file, "backup", info)));
         yaml = loaded.yaml();
+        ConsoleText.bind(yaml);
         defaults = loaded.defaults();
         lastFilled = loaded.filled();
         if (!loaded.broken()) {
@@ -111,7 +112,7 @@ public final class Messages {
             try {
                 yaml.save(new java.io.File(plugin.getDataFolder(), "messages.yml"));
             } catch (java.io.IOException e) {
-                plugin.getLogger().warning("messages.yml 更新失敗：" + e.getMessage());
+                plugin.getLogger().warning(ConsoleText.t("messages-update-failed", "reason", e.getMessage()));
             }
         }
     }

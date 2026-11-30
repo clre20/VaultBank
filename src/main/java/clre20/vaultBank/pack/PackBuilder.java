@@ -100,7 +100,7 @@ public final class PackBuilder {
             for (Map.Entry<String, byte[]> t : look.textures().entrySet()) {
                 byte[] old = textures.putIfAbsent(t.getKey(), t.getValue());
                 if (old != null && !java.util.Arrays.equals(old, t.getValue())) {
-                    plugin.getLogger().warning("貼圖名稱 " + t.getKey() + " 被不同的模型重複使用，只會用第一張");
+                    plugin.getLogger().warning(clre20.vaultBank.config.ConsoleText.t("texture-duplicate", "name", t.getKey()));
                 }
             }
             files.put("assets/vaultbank/models/item/" + id + ".json", GSON.toJson(model).getBytes(StandardCharsets.UTF_8));
