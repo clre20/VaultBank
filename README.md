@@ -32,7 +32,8 @@ VaultBank 是一款專為 Paper 26.3 (標準穩定版) 伺服器設計的經濟�
   * 記錄每種面額的發行量與回收量；回收超過發行（代表有人利用漏洞複製）時，自動通知管理員。
   * 存提時依「不會兩邊都有」的順序存檔，伺服器當機也不會變成錢與物品各留一份。
 * **3D 外觀材質包**：
-  * Java 版：貨幣、鈔票與支票都是有厚度的 3D 模型，經 [HttpHub](https://github.com/clre20/HttpHub) 以獨立的材質包發送，不會蓋掉其他插件的材質包。
+  * Java 版：貨幣、鈔票與支票都是有厚度的 3D 模型，經 [HttpHub](https://github.com/clre20/HttpHub) 以獨立的材質包發送，不會蓋掉其他插件的材質包；沒有 HttpHub 時自己開 HTTP 伺服器（`resource-pack.java.self-host`）。
+  * 有安裝 [MCPackHub](https://github.com/clre20/MCPackHub) 時，Java 版與基岩版材質包都交給它和其他插件的材質包合併成一份再發送（`resource-pack.use-mcpackhub`）。
   * 基岩版：自動產生 `.mcpack` 與 Geyser 自訂物品對照檔，放進 Geyser 資料夾。
   * 外觀放在 `plugins/VaultBank/textures/`，檔名用面額 id：**模型** `<id>.json`（例如 Blockbench 匯出）優先，其次**圖片** `<id>.png`（自動加厚度），都沒有就用設定的**原版物品外觀**；改完 `/vb reload`。
 * **箱子介面**：
@@ -83,7 +84,7 @@ VaultBank 是一款專為 Paper 26.3 (標準穩定版) 伺服器設計的經濟�
 
 ## 安裝與設定
 
-1. 需要 [Vault](https://www.spigotmc.org/resources/vault.34315/)。要發送 Java 版材質包請安裝 [HttpHub](https://github.com/clre20/HttpHub)；基岩版玩家需要 Geyser。
+1. 需要 [Vault](https://www.spigotmc.org/resources/vault.34315/)。建議安裝 [MCPackHub](https://github.com/clre20/MCPackHub) 或 [HttpHub](https://github.com/clre20/HttpHub)，沒有時插件自己提供下載；基岩版玩家需要 Geyser。
 2. **從 TheosisEconomy 換過來**：關服 → 移除 TheosisEconomy 的 jar（`plugins/TheosisEconomy/` 資料夾留著）→ 放入 VaultBank → 開服。後台會顯示匯入了幾個帳戶與總額。TheosisEconomy 還裝著的話，VaultBank 不會接手經濟並在後台提示。
 3. 如果有 EssentialsX，請關閉它的 `/money`、`/eco`、`/baltop`、`/pay`，或在 `commands.yml` 把這些指令指到 VaultBank。
 4. 基岩版：第一次啟動後重開一次伺服器，Geyser 才會載入 VaultBank 的材質包與自訂物品（新增幣種或面額後也一樣）。
@@ -112,7 +113,8 @@ currencies:
 | `interest.*` | 利息（預設關閉）：利率、間隔、上限、是否只發給在線玩家 |
 | `logs.*` | 交易紀錄開關、保留天數、是否記錄其他插件的存提 |
 | `anti-counterfeit.alert-admins` / `confiscate-invalid` | 是否通知管理員、偽造品是否沒收 |
-| `resource-pack.java.*` | 材質包開關、是否強制、沒有 HttpHub 時的自訂網址 |
+| `resource-pack.use-mcpackhub` | 有裝 MCPackHub 時是否交給它合併後發送 |
+| `resource-pack.java.*` | 材質包開關、是否強制、沒有 HttpHub 時的自訂網址與內建 HTTP 伺服器 |
 | `resource-pack.bedrock.*` | 是否自動放進 Geyser、Geyser 資料夾位置 |
 | `resource-pack.model.*` | 3D 模型厚度 |
 | `gui.chat-input-timeout-seconds` / `action-cooldown-ms` / `bedrock-open-delay-ticks` | 聊天輸入逾時、操作最短間隔、基岩版切換介面的間隔 |
@@ -142,7 +144,7 @@ VaultBank is an economy plugin for Paper 26.3 (標準穩定版) and a drop-in re
 * **Physical money**: coins of 1 (copper), 5 (iron), 10 (silver) and 50 (gold); banknotes of 100 (green), 500 (blue) and 1000 (purple). Coins of the same value are identical and stack, so villagers and trading plugins treat them as the same item. Withdraw by letting the teller split the amount automatically, or pick denominations yourself.
 * **Bearer cheques**: any whole amount; each has a unique serial and can be cashed only once.
 * **Anti-counterfeit**: items are signed with a server key; minted and redeemed counts per denomination are tracked and admins are alerted when more is redeemed than was minted; saves are ordered so a crash never leaves both the money and the items.
-* **3D resource pack**: Java models with thickness, delivered as a separate pack through [HttpHub](https://github.com/clre20/HttpHub); a Bedrock `.mcpack` and Geyser custom item mappings are generated and installed automatically. Each denomination's look is a model (`<id>.json`), an image extruded to 3D (`<id>.png`) or a vanilla item, in that order, from `plugins/VaultBank/textures/`.
+* **3D resource pack**: Java models with thickness, delivered as a separate pack through [HttpHub](https://github.com/clre20/HttpHub) (or a built-in HTTP server), or merged with other plugins' packs by [MCPackHub](https://github.com/clre20/MCPackHub); a Bedrock `.mcpack` and Geyser custom item mappings are generated and installed automatically. Each denomination's look is a model (`<id>.json`), an image extruded to 3D (`<id>.png`) or a vanilla item, in that order, from `plugins/VaultBank/textures/`.
 * **Chest GUI**: `/vb` opens the bank (deposit, withdraw, cheque, pay, history, payment toggle) and shows your balance and rank; the full leaderboard `/baltop` is admin-only; every GUI action also has a command.
 * **Transaction history**: kept 30 days by default, including Vault deposits and withdrawals by other plugins (with the plugin name).
 * **Performance**: balances live in memory and are written to SQLite (default) or MySQL in batches every 5 seconds on one background thread; Vault calls are safe from any thread.
@@ -155,7 +157,7 @@ The main command is `/vaultbank` (alias `/vb`). See the table above; `/money`, `
 
 ## Installation
 
-1. Requires Vault. Install HttpHub to send the Java resource pack, and Geyser for Bedrock players.
+1. Requires Vault. MCPackHub or HttpHub is recommended for pack delivery (VaultBank hosts the pack itself otherwise); Geyser for Bedrock players.
 2. Switching from TheosisEconomy: stop the server, remove the TheosisEconomy jar (keep its folder), add VaultBank and start. Balances are imported automatically.
 3. If you use EssentialsX, disable its `/money`, `/eco`, `/baltop` and `/pay`.
 4. Bedrock: restart once after the first start so Geyser loads the pack and custom items.

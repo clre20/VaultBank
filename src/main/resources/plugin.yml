@@ -11,7 +11,7 @@ authors: [ Clre20 ]
 website: https://github.com/clre20/VaultBank
 
 depend: [ Vault ]
-softdepend: [ HttpHub, Geyser-Spigot, floodgate, PlaceholderAPI, ExcellentEconomy ]
+softdepend: [ HttpHub, MCPackHub, Geyser-Spigot, floodgate, PlaceholderAPI, ExcellentEconomy ]
 
 commands:
   vaultbank:

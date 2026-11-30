@@ -194,7 +194,7 @@ public final class VaultBank extends JavaPlugin implements Listener {
         }
         stopTasks();
         if (packs != null) {
-            packs.unregister();
+            packs.shutdown();
         }
         getServer().getServicesManager().unregisterAll(this);
         economyActive = false;

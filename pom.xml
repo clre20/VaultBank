@@ -6,7 +6,7 @@
 
     <groupId>clre20</groupId>
     <artifactId>VaultBank</artifactId>
-    <version>1.3.1</version>
+    <version>1.4.0</version>
     <packaging>jar</packaging>
 
     <name>VaultBank</name>
@@ -109,6 +109,13 @@
             <groupId>clre20</groupId>
             <artifactId>HttpHub</artifactId>
             <version>1.0.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- 有裝 MCPackHub 時交給它合併材質包（沒裝時不會載入相關類別） -->
+        <dependency>
+            <groupId>clre20</groupId>
+            <artifactId>MCPackHub</artifactId>
+            <version>1.0.0</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

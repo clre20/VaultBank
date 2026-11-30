@@ -73,6 +73,10 @@ public final class PluginConfig {
     private int javaPackDelayTicks;
     private boolean bedrockPackEnabled;
     private String geyserFolder;
+    private boolean useMcPackHub;
+    private String selfHost;
+    private int selfPort;
+    private String selfPublicUrl;
     private double coinThickness;
     private double noteThickness;
     private double chequeThickness;
@@ -146,6 +150,17 @@ public final class PluginConfig {
         javaPackDelayTicks = clamp(c.getInt("resource-pack.java.delay-ticks", 20), 0, 600);
         bedrockPackEnabled = c.getBoolean("resource-pack.bedrock.enabled", true);
         geyserFolder = c.getString("resource-pack.bedrock.geyser-folder", "").trim();
+        useMcPackHub = c.getBoolean("resource-pack.use-mcpackhub", true);
+        selfHost = c.getString("resource-pack.java.self-host.host", "0.0.0.0").trim();
+        if (selfHost.isEmpty()) {
+            selfHost = "0.0.0.0";
+        }
+        selfPort = clamp(c.getInt("resource-pack.java.self-host.port", 52014), 1, 65535);
+        String pub = c.getString("resource-pack.java.self-host.public-url", "auto").trim();
+        while (pub.endsWith("/")) {
+            pub = pub.substring(0, pub.length() - 1);
+        }
+        selfPublicUrl = pub.isEmpty() || pub.equalsIgnoreCase("auto") ? null : pub;
         coinThickness = clampD(c.getDouble("resource-pack.model.coin-thickness", 1.5), 0.25, 4);
         noteThickness = clampD(c.getDouble("resource-pack.model.note-thickness", 0.5), 0.25, 4);
         chequeThickness = clampD(c.getDouble("resource-pack.model.cheque-thickness", 0.5), 0.25, 4);
@@ -278,6 +293,11 @@ public final class PluginConfig {
     public int javaPackDelayTicks() { return javaPackDelayTicks; }
     public boolean bedrockPackEnabled() { return bedrockPackEnabled; }
     public String geyserFolder() { return geyserFolder; }
+    public boolean useMcPackHub() { return useMcPackHub; }
+    public String selfHost() { return selfHost; }
+    public int selfPort() { return selfPort; }
+    /** 內建 HTTP 伺服器的網址根目錄（結尾沒有 /）；auto 時為 null。 */
+    public String selfPublicUrl() { return selfPublicUrl; }
     public double coinThickness() { return coinThickness; }
     public double noteThickness() { return noteThickness; }
     public double chequeThickness() { return chequeThickness; }

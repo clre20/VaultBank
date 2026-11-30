@@ -11,6 +11,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.Plugin;
 
 import java.io.File;
@@ -26,8 +28,15 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 材質包：Java 版經 HttpHub（或 config 指定的網址）以獨立的包發送，不會取代其他插件的材質包；
- * 基岩版的 .mcpack 與對照檔放進 Geyser 的資料夾（Geyser 重啟後生效）。
+ * 材質包。發送方式依序選第一個可用的：
+ * <ol>
+ *   <li>MCPackHub：Java 版與基岩版都交給它和其他插件的材質包合併後發送。</li>
+ *   <li>HttpHub：Java 版經 HttpHub 以獨立的包發送，不會取代其他插件的材質包。</li>
+ *   <li>config 的 resource-pack.java.url：自己架設的網址。</li>
+ *   <li>內建 HTTP 伺服器（resource-pack.java.self-host）。</li>
+ * </ol>
+ * 沒有交給 MCPackHub 時，基岩版的 .mcpack 放進 Geyser 的資料夾（Geyser 重啟後生效）；
+ * 自訂物品對照檔一律放進 Geyser 的資料夾。
  */
 public final class PackService implements Listener {
 
@@ -35,6 +44,8 @@ public final class PackService implements Listener {
 
     private final VaultBank plugin;
     private HubBridge hub;
+    private SelfHost self;
+    private PackHubLink packHub;
     private volatile PackBuilder.Built built;
     private String lastSentSha1;
     /** 每個玩家最後收到的材質包網址（只為了下載失敗時寫進後台，結束狀態或離線時移除）。 */
@@ -49,6 +60,8 @@ public final class PackService implements Listener {
 
     /** 重新產生材質包（背景執行），完成後在主執行緒發布。 */
     public void rebuild() {
+        connectPackHub();
+        boolean viaHub = packHub != null;
         File geyserDir = geyserFolder();
         File dataDir = plugin.getDataFolder();
         plugin.database().call(() -> {
@@ -62,7 +75,13 @@ public final class PackService implements Listener {
             writeIfChanged(new File(out, "VaultBank-geyser-mappings.json"), b.bedrockMappings().getBytes(StandardCharsets.UTF_8));
             boolean bedrockChanged = false;
             if (plugin.config().bedrockPackEnabled() && geyserDir != null) {
-                bedrockChanged |= writeIfChanged(new File(geyserDir, "packs/VaultBank.mcpack"), b.bedrockPack());
+                File geyserPack = new File(geyserDir, "packs/VaultBank.mcpack");
+                if (viaHub) {
+                    // 交給 MCPackHub 合併：拿掉以前放進 Geyser 的包，避免重複載入
+                    bedrockChanged |= Files.deleteIfExists(geyserPack.toPath());
+                } else {
+                    bedrockChanged |= writeIfChanged(geyserPack, b.bedrockPack());
+                }
                 bedrockChanged |= writeIfChanged(new File(geyserDir, "custom_mappings/VaultBank.json"),
                         b.bedrockMappings().getBytes(StandardCharsets.UTF_8));
             }
@@ -89,12 +108,20 @@ public final class PackService implements Listener {
 
     private void publish(PackBuilder.Built b) {
         this.built = b;
+        PackHubLink link = packHub;
+        if (link != null) {
+            link.submit(plugin.config().javaPackEnabled() ? b.javaZip() : null,
+                    plugin.config().bedrockPackEnabled() ? b.bedrockPack() : null);
+            lastSentSha1 = b.javaSha1();
+            return;
+        }
         if (!plugin.config().javaPackEnabled()) {
             unregister();
             return;
         }
         Plugin hubPlugin = Bukkit.getPluginManager().getPlugin("HttpHub");
         if (hubPlugin != null && hubPlugin.isEnabled()) {
+            closeSelf();
             if (hub == null) {
                 hub = new HubBridge(plugin);
             }
@@ -105,8 +132,14 @@ public final class PackService implements Listener {
             hub = null;
         }
         if (hub == null && plugin.config().javaPackUrl().isEmpty()) {
-            plugin.getLogger().warning(plugin.messages().console("pack-java-no-host"));
-            return;
+            startSelf();
+            if (self == null) {
+                plugin.getLogger().warning(plugin.messages().console("pack-java-no-host"));
+                return;
+            }
+            self.publish(b.javaZip());
+        } else {
+            closeSelf();
         }
         plugin.getLogger().info(plugin.messages().console("pack-java-ready", "sha1", b.javaSha1()));
         if (lastSentSha1 != null && !lastSentSha1.equals(b.javaSha1())) {
@@ -117,16 +150,112 @@ public final class PackService implements Listener {
         lastSentSha1 = b.javaSha1();
     }
 
+    // ---------- 發送方式 ----------
+
+    /** config 允許且 MCPackHub 已啟用時改交給它；否則撤回之前的提交。 */
+    private void connectPackHub() {
+        if (plugin.config().useMcPackHub() && Bukkit.getPluginManager().isPluginEnabled("MCPackHub")) {
+            if (packHub == null) {
+                try {
+                    packHub = PackHubBridge.create(plugin);
+                } catch (LinkageError e) {
+                    packHub = null;
+                }
+                if (packHub != null) {
+                    unregister();
+                    plugin.getLogger().info(plugin.messages().console("pack-mcpackhub-used"));
+                }
+            }
+            if (packHub != null) {
+                packHub.expect();
+            }
+            return;
+        }
+        leavePackHub();
+    }
+
+    private void leavePackHub() {
+        PackHubLink link = packHub;
+        packHub = null;
+        if (link != null) {
+            try {
+                link.withdraw();
+            } catch (LinkageError | RuntimeException ignored) {
+                // MCPackHub 已先停用
+            }
+        }
+    }
+
+    private void startSelf() {
+        if (self != null) {
+            return;
+        }
+        String bind = plugin.config().selfHost();
+        int port = plugin.config().selfPort();
+        try {
+            self = new SelfHost(bind, port, plugin.config().selfPublicUrl());
+            String url = plugin.config().selfPublicUrl();
+            plugin.getLogger().info(plugin.messages().console("pack-self-started", "host", bind, "port", port,
+                    "url", url != null ? url : plugin.messages().console("pack-url-auto")));
+        } catch (IOException | RuntimeException e) {
+            self = null;
+            plugin.getLogger().severe(plugin.messages().console("pack-self-failed", "port", port,
+                    "reason", String.valueOf(e.getMessage())));
+        }
+    }
+
+    private void closeSelf() {
+        if (self != null) {
+            self.close();
+            self = null;
+        }
+    }
+
+    /** 移除自己提供的下載（HttpHub 路徑與內建伺服器）。 */
     public void unregister() {
         if (hub != null) {
             hub.unregister();
             hub = null;
         }
+        closeSelf();
+    }
+
+    /** 插件停用時：關閉下載，不撤回 MCPackHub 的提交（MCPackHub 會自己移除停用插件的包）。 */
+    public void shutdown() {
+        packHub = null;
+        unregister();
+        sentUrls.clear();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void onPluginEnable(PluginEnableEvent event) {
+        String name = event.getPlugin().getName();
+        if ((name.equals("MCPackHub") || name.equals("HttpHub")) && built != null) {
+            Bukkit.getScheduler().runTask(plugin, this::rebuild);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPluginDisable(PluginDisableEvent event) {
+        if (event.getPlugin().getName().equals("MCPackHub") && packHub != null) {
+            packHub = null;
+            plugin.getLogger().info(plugin.messages().console("pack-mcpackhub-lost"));
+            if (built != null) {
+                Bukkit.getScheduler().runTask(plugin, this::rebuild);
+            }
+        } else if (event.getPlugin().getName().equals("HttpHub") && hub != null) {
+            hub = null; // HttpHub 停用時會自動移除路徑
+            if (built != null) {
+                Bukkit.getScheduler().runTask(plugin, this::rebuild);
+            }
+        }
+    }
+
+    // ---------- 發送 ----------
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        if (!plugin.config().javaPackEnabled() || built == null) {
+        if (packHub != null || !plugin.config().javaPackEnabled() || built == null) {
             return;
         }
         UUID id = event.getPlayer().getUniqueId();
@@ -140,10 +269,16 @@ public final class PackService implements Listener {
 
     private void send(Player player) {
         PackBuilder.Built b = built;
-        if (b == null || isBedrock(player.getUniqueId())) {
+        if (b == null || packHub != null || isBedrock(player.getUniqueId())) {
             return;
         }
         String url = hub != null ? hub.url(player) : null;
+        if (url == null && self != null) {
+            url = self.url(player);
+            if (url != null) {
+                url += "?v=" + b.javaSha1();
+            }
+        }
         if (url == null) {
             url = plugin.config().javaPackUrl();
         }
@@ -168,7 +303,7 @@ public final class PackService implements Listener {
         player.sendResourcePacks(request);
     }
 
-    /** 只處理 VaultBank 自己的材質包；下載或載入失敗時在後台寫出網址，方便找出原因。 */
+    /** 只處理 VaultBank 自己的材質包；下載或載入失敗時在後台寫出網址，方便找出原因。交給 MCPackHub 時由它處理。 */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onStatus(PlayerResourcePackStatusEvent event) {
         if (!PACK_ID.equals(event.getID())) {

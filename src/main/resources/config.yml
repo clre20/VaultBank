@@ -185,14 +185,26 @@ anti-counterfeit:
 
 # ---------- 材質包 ----------
 resource-pack:
+  # 有裝 MCPackHub 時，Java 版與基岩版都交給它和其他插件的材質包合併後發送
+  #   這時 java.required／java.url／java.self-host／java.delay-ticks 不使用，拒絕下載是否踢出依 server.properties 的 require-resource-pack
+  #   自訂物品對照檔（custom_mappings）仍會放進 Geyser 的資料夾
+  use-mcpackhub: true
   java:
     enabled: true
     # 玩家必須接受材質包才能進服
     required: false
-    # 沒有安裝 HttpHub 時，自己架設 plugins/VaultBank/pack/VaultBank-java.zip 的網址（例如 https://example.com/VaultBank-java.zip）
+    # 沒有 MCPackHub 與 HttpHub 時，自己架設 plugins/VaultBank/pack/VaultBank-java.zip 的網址（例如 https://example.com/VaultBank-java.zip）
+    # 留空時改用下面的內建 HTTP 伺服器
     url: ""
     # 玩家登入後幾 tick 發送（20 tick = 1 秒）
     delay-ticks: 20
+    # 沒有 MCPackHub、HttpHub，url 也留空時，自己開 HTTP 伺服器提供下載
+    self-host:
+      # 綁定的位址與端口（不要和其他插件用同一個端口）
+      host: 0.0.0.0
+      port: 52014
+      # 玩家下載的網址；auto 用玩家連線時輸入的位址加上上面的 port，用代理或不同網域時填完整網址
+      public-url: "auto"
   bedrock:
     # 自動把 .mcpack 與自訂物品對照檔放進 Geyser 的資料夾（Geyser 重啟後生效）
     enabled: true
