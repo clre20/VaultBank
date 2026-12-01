@@ -44,7 +44,7 @@ VaultBank 是一款 Paper 26.1 以上的經濟插件。除了一般的銀行餘�
 * **交易紀錄**：
   * 存提、轉帳、支票、管理員操作、其他插件透過 Vault 的存提（會記下是哪個插件）都有紀錄，預設保留 30 天後自動刪除。
 * **效能**：
-  * 所有餘額放在記憶體，變動只標記，每 5 秒批次寫入 SQLite（預設）或 MySQL（storage.database，換類型時自動搬移舊資料）；資料庫只用一條背景執行緒。
+  * 所有餘額放在記憶體，變動只標記，每 5 秒批次寫入 SQLite（預設）或 MySQL（storage.database，換類型時自動搬移舊資料）；資料庫只用一條背景執行緒。MySQL 連線每 30 秒最多確認一次，寫入失敗後下一次存取會立即重新確認並重連。
   * 其他插件可以從任何執行緒呼叫 Vault，不會算錯或卡住主執行緒。
 * **所有文字都可自訂**：
   * 聊天訊息、介面、物品名稱與描述、後台訊息全部在 `messages.yml`。
@@ -177,7 +177,7 @@ VaultBank is an economy plugin for Paper 26.1+. Besides bank balances, payments 
 * **Transaction history**:
   * Deposits, withdrawals, payments, cheques, admin actions and Vault deposits/withdrawals by other plugins (with the plugin name) are recorded and deleted after 30 days by default.
 * **Performance**:
-  * All balances are kept in memory; changes are only marked and batch-written every 5 seconds to SQLite (default) or MySQL (storage.database; data is migrated when you switch), on one background thread.
+  * All balances are kept in memory; changes are only marked and batch-written every 5 seconds to SQLite (default) or MySQL (storage.database; data is migrated when you switch), on one background thread. The MySQL connection is checked at most every 30 seconds; after a failed write, the next access checks it again and reconnects right away.
   * Other plugins can call Vault from any thread without wrong results or blocking the main thread.
 * **All text is customizable**:
   * Chat messages, GUIs, item names and lore, and console messages are all in `messages.yml`.
