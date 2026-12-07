@@ -1,0 +1,895 @@
+# VaultBank 訊息檔
+# 顏色碼用 &（例如 &a、&#FFAA00），變數寫成 {名稱}。
+# 缺少的項目會在啟動與 /vb reload 時自動補上，保留你改過的文字。
+# 要換語言時直接改這個檔案的文字即可。
+
+prefix: "&8[&6VaultBank&8] &7"
+no-permission: "&c你沒有權限這麼做。"
+
+currency:
+  # 「元」的金額顯示格式（{amount} 已含千分位）
+  format: "{amount} 元"
+  name-singular: "元"
+  name-plural: "元"
+  # 其他幣種沒有設定 format 時用這個
+  generic-format: "{amount} {currency}"
+
+# 其他幣種的名稱與金額格式（鍵是 config.yml currencies 裡的幣種 id）
+currencies:
+  penguin:
+    name: "企鵝幣"
+    format: "{amount} 企鵝幣"
+
+# ---------- 物品 ----------
+items:
+  coin_1:
+    name: "&6銅幣 &f{value} 元"
+    lore:
+      - "&7王國鑄造的銅幣"
+      - "&8到銀行（/vb）存入即可入帳"
+  coin_5:
+    name: "&7鐵幣 &f{value} 元"
+    lore:
+      - "&7王國鑄造的鐵幣"
+      - "&8到銀行（/vb）存入即可入帳"
+  coin_10:
+    name: "&f銀幣 &f{value} 元"
+    lore:
+      - "&7王國鑄造的銀幣"
+      - "&8到銀行（/vb）存入即可入帳"
+  coin_50:
+    name: "&e金幣 &f{value} 元"
+    lore:
+      - "&7王國鑄造的金幣"
+      - "&8到銀行（/vb）存入即可入帳"
+  note_100:
+    name: "&a綠鈔 &f{value} 元"
+    lore:
+      - "&7王國銀行發行的鈔票"
+      - "&8到銀行（/vb）存入即可入帳"
+  note_500:
+    name: "&9藍鈔 &f{value} 元"
+    lore:
+      - "&7王國銀行發行的鈔票"
+      - "&8到銀行（/vb）存入即可入帳"
+  note_1000:
+    name: "&5紫鈔 &f{value} 元"
+    lore:
+      - "&7王國銀行發行的鈔票"
+      - "&8到銀行（/vb）存入即可入帳"
+  penguin_1:
+    name: "&b企鵝幣"
+    lore:
+      - "&7冰原部落敲製的古銀幣"
+      - "&7正面壓印著一隻企鵝"
+      - "&8到銀行（/vb）存入即可入帳"
+  # 其他幣種的面額沒有在上面設定名稱時用這個（{value} 面額、{currency} 幣種名稱）
+  generic-money:
+    name: "&f{value} {currency}"
+    lore:
+      - "&8到銀行（/vb）存入即可入帳"
+  cheque:
+    name: "&c支票 &f{money}"
+    # 基岩版物品清單上顯示的名稱
+    bedrock-name: "支票"
+    date-format: "yyyy-MM-dd HH:mm"
+    lore:
+      - "&7面額：&f{money}"
+      - "&7開票人：&f{issuer}"
+      - "&7開票時間：&f{date}"
+      - "&8編號 {serial}"
+      - "&8不記名，任何人都能到銀行（/vb）兌現"
+  # 金券（管理員發行）。管理員沒有自訂名稱時用 name；{description} 那一行換成管理員寫的描述，{status} 只在作廢或過期時顯示
+  # 變數：{money} 面額、{currency} 幣種、{expires} 到期日、{batch} 批號
+  voucher:
+    name: "&6金券 &f{money}"
+    bedrock-name: "金券"
+    date-format: "yyyy-MM-dd HH:mm"
+    never: "永久有效"
+    # 描述每一行前面加的顏色（管理員寫的 & 顏色碼會蓋過它）
+    description-color: "&f"
+    status-voided: "&c&l已作廢，無法兌現"
+    status-expired: "&c&l已過期，無法兌現"
+    lore:
+      - "{description}"
+      - "&7面額：&6{money}"
+      - "&7有效期限：&f{expires}"
+      - "{status}"
+      - "&8批號 {batch}"
+      - "&8到銀行（/vb）存入即可兌現"
+
+pack:
+  description: "VaultBank 貨幣與支票"
+  bedrock-name: "VaultBank"
+  prompt: "&6VaultBank &7貨幣與支票的外觀"
+  failed: "&c貨幣與支票的材質包下載失敗，物品會顯示成紫黑方塊，請通知管理員。"
+
+# ---------- 一般 ----------
+error:
+  inactive: "&c經濟功能目前沒有啟用，請通知管理員查看後台。"
+  unknown-command: "&c沒有這個指令，輸入 &e/vb help &c查看說明。"
+  player-only: "&c這個指令只能在遊戲內使用。"
+  unknown-player: "&c找不到玩家 &e{player}&c（只能找曾經登入過的玩家）。"
+  not-online: "&c玩家 &e{player} &c不在線上。"
+  invalid-amount: "&c「{input}」不是有效的金額。"
+  too-many-decimals: "&c金額最多只能有 {digits} 位小數。"
+  whole-number: "&c{currency}只能用整數。"
+  insufficient: "&c餘額不足，目前餘額 &e{balance}&c。"
+  no-space: "&c背包空間不足。"
+  failed: "&c操作失敗，請稍後再試。"
+  too-fast: "&c操作太快了，請稍等一下。"
+  unknown-currency: "&c沒有「{input}」這個幣種，可用：{list}。"
+  currency-disabled: "&c{currency}目前停用。"
+
+usage:
+  pay: "&c用法：&e/pay <玩家> <金額> [幣種]"
+  baltop: "&c用法：&e/baltop [幣種] [頁]"
+  deposit: "&c用法：&e/vb deposit [hand|all]"
+  withdraw: "&c用法：&e/vb withdraw [金額] [幣種] &c或 &e/vb withdraw <面額> <數量> [幣種]"
+  cheque: "&c用法：&e/vb cheque [金額] [幣種]"
+  exchange: "&c用法：&e/vb exchange <付出的幣種> <換到的幣種> <付出的數量> &c或 &e/vb exchange rates"
+  log: "&c用法：&e/vb log [頁] &c或 &e/vb log <玩家> [頁]"
+  eco: "&c用法：&e/eco <give|take|set> <玩家> <金額> [幣種] &c或 &e/eco reset <玩家> [幣種]"
+  give: "&c用法：&e/vb give <玩家> <面額> [數量]"
+  audit-reset: "&c用法：&e/vb audit reset <all|幣種|面額>"
+  voucher: "&c用法：&e/vb voucher [list] &c或 &e/vb voucher create <面額> <張數> [幣種] &c或 &e/vb voucher give <批號> <張數> &c或 &e/vb voucher void <批號>"
+
+help:
+  header: "&6&lVaultBank &7v{version} &8- &7指令說明"
+  help: "&e/vb help &7- 顯示這份說明"
+  menu: "&e/vb &7- 打開銀行選單"
+  balance: "&e/vb balance [玩家] &7或 &e/money &7- 查看餘額與排名"
+  pay: "&e/vb pay <玩家> <金額> [幣種] &7或 &e/pay &7- 轉帳"
+  paytoggle: "&e/vb paytoggle &7- 開關是否接受別人轉帳"
+  baltop: "&e/vb baltop [幣種] [頁] &7或 &e/baltop &7- 餘額排行榜（管理員）"
+  deposit: "&e/vb deposit [hand|all] &7- 存入貨幣與支票（不加參數開啟存入介面）"
+  withdraw: "&e/vb withdraw [金額] [幣種] &7或 &e<面額> <數量> [幣種] &7- 提取實體貨幣（不加參數開啟提取介面）"
+  cheque: "&e/vb cheque [金額] [幣種] &7- 開支票"
+  exchange: "&e/vb exchange [<付出> <換到> <數量>] &7- 兌換幣種（不加參數開啟兌換介面），&e/vb exchange rates &7查匯率"
+  log: "&e/vb log [頁] &7- 交易紀錄"
+  eco: "&e/vb eco &7或 &e/eco <give|take|set|reset> <玩家> [金額] [幣種] &7- 管理餘額"
+  give: "&e/vb give <玩家> <面額> [數量] &7- 直接發放實體貨幣（其他幣種用面額名稱，例如 penguin_1）"
+  audit: "&e/vb audit [幣種] &7- 貨幣流通量與支票統計；&e/vb audit reset <all|幣種|面額> &7重置流通量"
+  admin: "&e/vb admin &7- 打開管理員選單（金券、流通量、發放貨幣、管理餘額、交易紀錄、重新載入）"
+  voucher: "&e/vb voucher &7- 金券管理介面；&e/vb voucher list|create|give|void &7用指令操作"
+  reload: "&e/vb reload &7- 重新載入設定與材質包"
+  version: "&e/vb version &7- 查看版本並檢查更新"
+
+reload:
+  done: "&a已重新載入。config.yml 補上 {config} 項、messages.yml 補上 {messages} 項。"
+
+# {rank} 是 balance.rank 或 balance.no-rank 的文字
+balance:
+  self-ranked: "&7你的餘額：&6{balance} &7（{rank}）"
+  other-ranked: "&e{player} &7的餘額：&6{balance} &7（{rank}）"
+  # 有多個幣種時：標題＋每個幣種一行
+  header-self: "&7你的餘額："
+  header-other: "&e{player} &7的餘額："
+  line: "&8- &f{currency}：&6{balance} &7（{rank}）"
+  line-no-rank: "&8- &f{currency}：&6{balance}"
+  rank: "第 {rank} 名"
+  no-rank: "未上榜"
+
+pay:
+  disabled: "&c{currency}目前不能轉帳。"
+  sent: "&a已轉帳 &6{amount} &a給 &e{player}&a。"
+  sent-fee: "&a已轉帳 &6{amount} &a給 &e{player}&a，手續費 &6{fee}&a。"
+  received: "&a你收到 &e{player} &a轉帳的 &6{amount}&a。"
+  self: "&c不能轉帳給自己。"
+  below-min: "&c最低轉帳金額是 &e{min}&c。"
+  not-accepting: "&e{player} &c目前不接受轉帳。"
+  target-max: "&c轉帳後 &e{player} &c的餘額會超過上限。"
+  toggle-on: "&a你現在接受別人轉帳。"
+  toggle-off: "&e你現在不接受別人轉帳。"
+
+baltop:
+  header: "&6&l{currency}排行榜 &7（第 {page}/{pages} 頁，全服總額 &6{total}&7）"
+  disabled: "&c{currency}沒有開放排行榜。"
+  entry: "&7{rank}. &f{player} &8- &6{balance}"
+  entry-you: "&e{rank}. &e&l{player} &8- &6{balance}"
+  empty: "&7目前沒有資料。"
+
+deposit:
+  done: "&a已存入 &6{amount}&a（{count} 枚／張），目前餘額 &6{balance}&a。"
+  nothing: "&7沒有可以存入的貨幣或支票。"
+  not-currency: "&c手上拿的不是 VaultBank 的貨幣或支票。"
+  forged: "&c有 {count} 個物品是偽造的，已退回給你。"
+  forged-confiscated: "&c有 {count} 個物品是偽造的，已被沒收。"
+  used-cheque: "&c有 {count} 張支票已經兌現過或無效，已退回給你。"
+  used-cheque-confiscated: "&c有 {count} 張支票已經兌現過或無效，已被沒收。"
+  over-max: "&c存入後{currency}餘額會超過上限 &e{max}&c，這個幣種的物品已退回。"
+  disabled: "&c有 {count} 個物品屬於停用的幣種或已移除的面額，已退回。"
+  voucher-invalid: "&c有 {count} 張金券已作廢、已過期或無效，已退回。"
+  voucher-copied: "&c有 {count} 張金券超過這一批發出的張數（可能有人複製），沒有兌現並已退回，管理員已收到通知。"
+
+withdraw:
+  done: "&a已提取 &6{amount}&a（{count} 枚／張），目前餘額 &6{balance}&a。"
+  empty: "&c還沒有選擇要提取的貨幣。"
+  disabled: "&c有面額目前停止提取。"
+  currency-disabled: "&c{currency}目前不能提取實體貨幣。"
+  too-many: "&c一次最多只能提取 {max} 枚／張。"
+  invalid-amount: "&c「{input}」不是有效的金額（要是正整數）。"
+  invalid-count: "&c「{input}」不是有效的數量（1～{max}）。"
+  unknown-denomination: "&c沒有「{input}」這個面額，可用：{list}。"
+  cannot-split: "&c目前開放的面額湊不出 &e{amount}&c。"
+
+cheque:
+  disabled: "&c{currency}目前不能開支票。"
+  issued: "&a已開出一張 &6{amount} &a的支票。"
+  issued-fee: "&a已開出一張 &6{amount} &a的支票，手續費 &6{fee}&a。"
+  invalid-amount: "&c「{input}」不是有效的支票金額（要是正整數）。"
+  below-min: "&c支票最低面額是 &e{min}&c。"
+  above-max: "&c支票最高面額是 &e{max}&c。"
+
+eco:
+  give: "&a已給予 &e{player} &6{amount}&a，目前餘額 &6{balance}&a。"
+  take: "&a已扣除 &e{player} &6{amount}&a，目前餘額 &6{balance}&a。"
+  set: "&a已將 &e{player} &a的餘額設為 &6{balance}&a。"
+  reset: "&a已將 &e{player} &a的餘額重設為 &6{balance}&a。"
+  insufficient: "&e{player} &c的餘額不足，目前 &6{balance}&c。"
+  max: "&c超過餘額上限 &e{max}&c。"
+
+give:
+  done: "&a已發給 &e{player} &a{count} 個 {money}。"
+
+voucher:
+  created: "&a已建立金券批次 &e{batch}&a，發出 &e{count} &a張 {money} 的金券到你的背包。"
+  issued: "&a已從批次 &e{batch} &a再領取 &e{count} &a張金券。"
+  partial: "&e背包放不下，只發出 {count} 張（想要 {wanted} 張）；空出位置後可以在管理頁「再領取」。"
+  updated: "&a已更新批次 &e{batch}&a，已發出的金券會在玩家拿起來或打開容器時更新。"
+  voided: "&a已作廢批次 &e{batch}&a（還有 {remaining} 張沒兌現，之後都不能兌現）。"
+  unknown: "&c找不到批號「{input}」。"
+  not-active: "&c批次 &e{batch} &c已作廢或已過期。"
+  invalid-amount: "&c「{input}」不是有效的面額（1～{max} 的整數）。"
+  invalid-count: "&c「{input}」不是有效的張數（1～{max}）。"
+  invalid-expiry: "&c「{input}」不是有效的到期時間。"
+  already-expired: "&c到期時間已經過了，請重新設定。"
+  batch-full: "&c這一批已經發出 {max} 張，不能再發了，請建立新的批次。"
+  list-header: "&6&l金券批次 &7（共 {count} 批）"
+  list-line: "&e{batch} &f{name} &7{money} &8｜ &7發出 &f{issued} &7兌現 &f{redeemed} &7剩餘 &a{remaining} &8｜ &7{state} &8到期 {expires}"
+  list-more: "&7…還有 {count} 批，請到 &e/vb voucher &7介面查看。"
+
+exchange:
+  done: "&a已用 &6{pay} &a換到 &6{get}&a。"
+  done-fee: "&a已用 &6{pay} &a換到 &6{get}&a，手續費 &6{fee}&a。"
+  disabled: "&c兌換功能目前沒有開放。"
+  no-pair: "&c{from}不能直接換成{to}。"
+  one-way: "&c{from}不能換回{to}。"
+  invalid-amount: "&c兌換數量無效。"
+  too-small: "&c數量太少，換不到任何{to}。"
+  out-of-range: "&c這筆兌換會讓匯率超出範圍，請換少一點。"
+  max: "&c兌換後{to}的餘額會超過上限。"
+  changed: "&e匯率變了，新的報價：&6{pay} &e→ &6{get}&e，請再確認一次。"
+  rates-header: "&6&l兌換匯率 &7（手續費 {fee}%）"
+  rate-fixed: "&f1 {from} &7= &6{rate} {to} &8｜ &f1 {to} &7= &6{inverse} {from} &8（固定）"
+  rate-floating: "&f1 {from} &7= &6{rate} {to} &8｜ &f1 {to} &7= &6{inverse} {from} &8（浮動，基準 {base}）"
+  # 只能單向換的組（allow-reverse: false）
+  rate-fixed-one-way: "&f1 {from} &7= &6{rate} {to} &8（固定，只能 {from} → {to}）"
+  rate-floating-one-way: "&f1 {from} &7= &6{rate} {to} &8（浮動，基準 {base}，只能 {from} → {to}）"
+
+audit:
+  header: "&6&lVaultBank 流通量 &7（發行 = 提取，回收 = 存入的提取貨幣；管理員發放的不記錄）"
+  currency: "&e&l{currency}"
+  line: "&7{money}：發行 &f{minted} &7回收 &f{redeemed} &7流通中 &a{outstanding}"
+  line-bad: "&7{money}：發行 &f{minted} &7回收 &f{redeemed} &7流通中 &c{outstanding} &c（回收超過發行，可能有人複製）"
+  # /vb audit reset：發行與回收歸零，之前提取的貨幣照樣能存入，但不再計數
+  reset-all: "全部面額"
+  reset-done: "&a已重置 &e{target} &a的流通量（{count} 種面額）。之前提取的貨幣仍可正常存入，但不再計入。"
+  reset-unknown: "&c找不到「{input}」，請輸入 all、幣種名稱或面額。"
+  money-total: "&7實體貨幣流通總額：&6{amount}"
+  cheques: "&7未兌現支票：&f{count} &7張，共 &6{amount}"
+  accounts: "&7帳戶：&f{count} &7個，餘額合計 &6{amount}"
+
+alert:
+  forged: "&c[警告] &e{player} &c嘗試存入 {count} 個偽造的貨幣或支票。"
+  used-cheque: "&c[警告] &e{player} &c嘗試兌現已兌現或無效的支票（編號 {serial}）。"
+  over-redeemed: "&c[警告] {money}的回收量（{redeemed}）超過發行量（{minted}），可能有人複製貨幣。"
+  copied-voucher: "&c[警告] &e{player} &c存入金券批次 {batch} 時多出 {count} 張（發出 {issued}，已兌現 {redeemed}），可能有人複製金券。"
+
+input:
+  # 聊天室輸入這個字就取消
+  cancel-word: "取消"
+  cheque-amount: "&e請在聊天室輸入{currency}支票的金額（整數），{seconds} 秒內有效，輸入「{cancel}」返回。"
+  withdraw-amount: "&e請在聊天室輸入要提取的{currency}金額（整數），系統會自動配好面額，{seconds} 秒內有效，輸入「{cancel}」返回。"
+  pay: "&e請在聊天室輸入「玩家名稱 金額」轉帳{currency}，例如 &fSteve 100&e，{seconds} 秒內有效，輸入「{cancel}」返回。"
+  exchange-amount: "&e請在聊天室輸入要付出多少{from}換成{to}，{seconds} 秒內有效，輸入「{cancel}」返回。"
+  pay-format: "&c格式是「玩家名稱 金額」。"
+  # 輸入這個字 = 恢復預設（金券名稱、描述）
+  reset-word: "預設"
+  # 輸入這個字 = 永久有效（金券到期日）
+  never-word: "永久"
+  admin-player: "&e請在聊天室輸入玩家名稱，{seconds} 秒內有效，輸入「{cancel}」返回。"
+  eco-amount: "&e請在聊天室輸入要{action}給 &f{player} &e的{currency}金額，{seconds} 秒內有效，輸入「{cancel}」返回。"
+  give-count: "&e請在聊天室輸入要發給自己幾個 {money}（1～{max}），{seconds} 秒內有效，輸入「{cancel}」返回。"
+  voucher-name: "&e請在聊天室輸入金券名稱（最多 {max} 字，可用 & 顏色碼），輸入「{reset}」用預設名稱，{seconds} 秒內有效，輸入「{cancel}」返回。"
+  voucher-description: "&e請在聊天室輸入金券描述，用 &f| &e分行（最多 {lines} 行、{max} 字，可用 & 顏色碼），輸入「{reset}」清除，{seconds} 秒內有效，輸入「{cancel}」返回。"
+  voucher-amount: "&e請在聊天室輸入每張金券的{currency}面額（整數），{seconds} 秒內有效，輸入「{cancel}」返回。"
+  voucher-count: "&e請在聊天室輸入張數（1～{max}），{seconds} 秒內有效，輸入「{cancel}」返回。"
+  voucher-expiry: "&e請在聊天室輸入到期時間：&f30d&e（30 天後）、&f12h&e、&f2w&e、&f2026-12-31&e、&f2026-12-31 18:00&e，或「{never}」，{seconds} 秒內有效，輸入「{cancel}」返回。"
+  timeout: "&7輸入逾時，已取消。"
+  # 基岩版玩家用的輸入框（Floodgate 表單），留空送出 = 取消
+  form:
+    title: "VaultBank"
+    cheque-amount:
+      label: "{currency}支票金額（整數）"
+      placeholder: "例如 500"
+    withdraw-amount:
+      label: "要提取的{currency}金額（整數），系統會自動配好面額"
+      placeholder: "例如 1234"
+    pay:
+      label: "轉帳{currency}：玩家名稱 金額"
+      placeholder: "例如 Steve 100"
+    exchange-amount:
+      label: "要付出多少{from}換成{to}"
+      placeholder: "例如 100"
+    admin-player:
+      label: "玩家名稱"
+      placeholder: "例如 Steve"
+    eco-amount:
+      label: "要{action}給 {player} 的{currency}金額"
+      placeholder: "例如 100"
+    give-count:
+      label: "要發給自己幾個 {money}（1～{max}）"
+      placeholder: "例如 64"
+    voucher-name:
+      label: "金券名稱（最多 {max} 字，可用 & 顏色碼，輸入「{reset}」用預設名稱）"
+      placeholder: "例如 &6跨年活動獎金"
+    voucher-description:
+      label: "金券描述，用 | 分行（最多 {lines} 行，輸入「{reset}」清除）"
+      placeholder: "例如 感謝參加跨年活動|限本伺服器使用"
+    voucher-amount:
+      label: "每張金券的{currency}面額（整數）"
+      placeholder: "例如 1000"
+    voucher-count:
+      label: "張數（1～{max}）"
+      placeholder: "例如 100"
+    voucher-expiry:
+      label: "到期時間：30d、12h、2w、2026-12-31、2026-12-31 18:00，或「{never}」"
+      placeholder: "例如 30d"
+  cancelled: "&7已取消。"
+
+log:
+  date-format: "MM-dd HH:mm"
+  header: "&6&l{player} 的交易紀錄 &7（第 {page}/{pages} 頁，共 {count} 筆）"
+  line: "&8{time} &7{type} &f{amount} &8→ &7餘額 {balance} &8{other} {detail}"
+  empty: "&7沒有紀錄。"
+  types:
+    deposit-item: "存入實體貨幣"
+    withdraw-item: "提取實體貨幣"
+    cheque-issue: "開支票"
+    cheque-redeem: "兌現支票"
+    pay-out: "轉出"
+    pay-in: "轉入"
+    admin-give: "管理員給予"
+    admin-take: "管理員扣除"
+    admin-set: "管理員設定"
+    admin-reset: "管理員重設"
+    plugin-in: "插件入帳"
+    plugin-out: "插件扣款"
+    interest: "利息"
+    # 備註欄會寫來源（TheosisEconomy 或 ExcellentEconomy:<貨幣>）
+    import: "匯入"
+    exchange-out: "兌換付出"
+    exchange-in: "兌換取得"
+    voucher-redeem: "兌現金券"
+
+# ---------- 介面 ----------
+gui:
+  common:
+    back:
+      name: "&7返回"
+    close:
+      name: "&c關閉"
+    prev:
+      name: "&e上一頁"
+    next:
+      name: "&e下一頁"
+  main:
+    title: "&8銀行"
+    info:
+      name: "&6{player} 的帳戶"
+      lore:
+        - "&7餘額：&6{balance}"
+        - "&7排名：&f{rank}"
+      # 有多個幣種時，說明改成每個幣種一行
+      balance-line: "&7{currency}：&6{balance} &8（{rank}）"
+      balance-line-no-rank: "&7{currency}：&6{balance}"
+    deposit:
+      name: "&a存入"
+      lore:
+        - "&7把貨幣或支票放進去存入帳戶"
+        - "&e左鍵開啟"
+    withdraw:
+      name: "&6提取"
+      lore:
+        - "&7把餘額換成實體貨幣"
+        - "&7可以讓系統自動配，也可以自己選面額"
+        - "&e左鍵開啟"
+    cheque:
+      name: "&c開支票"
+      lore:
+        - "&7從餘額開出一張不記名支票"
+        - "&e左鍵後在聊天室輸入金額"
+    log:
+      name: "&b交易紀錄"
+      lore:
+        - "&7最近 {days} 天的紀錄"
+        - "&e左鍵開啟"
+    pay:
+      name: "&e轉帳"
+      lore:
+        - "&7轉帳給其他玩家"
+        - "&e左鍵後在聊天室輸入「玩家 金額」"
+    exchange:
+      name: "&2兌換"
+      lore:
+        - "&7用一種貨幣換另一種貨幣"
+        - "&e左鍵開啟"
+    toggle-on:
+      name: "&a接受轉帳：開"
+      lore:
+        - "&7其他玩家可以轉帳給你"
+        - "&e左鍵切換"
+    toggle-off:
+      name: "&7接受轉帳：關"
+      lore:
+        - "&7其他玩家不能轉帳給你"
+        - "&e左鍵切換"
+  currency:
+    title:
+      withdraw: "&8提取哪一種貨幣？"
+      cheque: "&8開哪一種貨幣的支票？"
+      pay: "&8轉帳哪一種貨幣？"
+    entry:
+      name: "&f{currency}"
+      lore:
+        - "&7餘額：&6{balance}"
+        - "&e左鍵選擇"
+    none: "&c目前沒有可以這樣使用的貨幣。"
+  exchange:
+    title: "&8兌換"
+    confirm-title: "&8確認兌換"
+    direction:
+      name: "&f{from} &7→ &f{to}"
+      lore:
+        - "&7匯率：1 {from} = &6{rate} {to}"
+        - "&7你的{from}：&6{balance}"
+        - "&7手續費：{fee}%"
+        - "&e左鍵輸入要付出的數量"
+    pay:
+      name: "&c付出 {pay}"
+      lore:
+        - "&7目前餘額：&6{balance}"
+    rate:
+      name: "&e匯率 1 {from} = {rate} {to}"
+      lore:
+        - "&7手續費：&6{fee}"
+        - "&7浮動匯率會隨全服兌換變動"
+    get:
+      name: "&a拿到 {get}"
+    confirm:
+      name: "&a確認兌換"
+      lore:
+        - "&7付出 &6{pay}"
+        - "&7拿到 &6{get}"
+        - "&e左鍵確認"
+  deposit:
+    title: "&8存入（把貨幣或支票放進來）"
+    help:
+      name: "&e說明"
+      lore:
+        - "&7把貨幣或支票放進上方空格"
+        - "&7按「確認存入」才會入帳"
+        - "&7關閉介面時，沒存入的物品會還給你"
+        - "&7偽造或已兌現的支票會被退回"
+    # 多個幣種的合計之間的分隔
+    separator: "、"
+    total:
+      name: "&6合計 {amount}"
+      lore:
+        - "&7有效：&f{count} &7枚／張"
+        - "&7無效：&c{invalid}"
+    confirm:
+      name: "&a確認存入 {amount}"
+      lore:
+        - "&e左鍵存入"
+  withdraw:
+    title: "&8提取{currency}"
+    denomination:
+      name: "&f{money} × {count}"
+      lore:
+        - "&7小計：&6{subtotal}"
+    add:
+      name: "&a+{n}"
+      lore:
+        - "&7{money} 加 {n} 個"
+    remove:
+      name: "&c-{n}"
+      lore:
+        - "&7{money} 減 {n} 個"
+    disabled:
+      name: "&8{money}（停止提取）"
+    clear:
+      name: "&7清除選擇"
+    auto:
+      name: "&b系統自動配"
+      lore:
+        - "&7輸入金額，自動用最大面額配好"
+        - "&7配好後還可以自己調整"
+        - "&e左鍵後在聊天室輸入金額"
+    total:
+      name: "&6合計 {amount}"
+      lore:
+        - "&7數量：&f{count} &7枚／張（上限 {max}）"
+        - "&7目前餘額：&6{balance}"
+    confirm:
+      name: "&a確認提取 {amount}"
+      lore:
+        - "&e左鍵提取"
+    error:
+      name: "&c無法提取"
+      lore:
+        - "&7{reason}"
+        - "&e調整後再按一次"
+  log:
+    title: "&8交易紀錄 - {player}"
+    entry:
+      name: "&f{type} &7{amount}"
+      lore:
+        - "&7時間：&f{time}"
+        - "&7餘額：&f{balance}"
+        - "&7對象：&f{other}"
+        - "&7備註：&f{detail}"
+    info:
+      name: "&7第 {page}/{pages} 頁"
+      lore:
+        - "&7共 {count} 筆，保留 {days} 天"
+  # ---------- 管理員選單（/vb admin） ----------
+  admin:
+    title: "&8VaultBank 管理"
+    vouchers:
+      name: "&6金券管理"
+      lore:
+        - "&7建立、修改、作廢金券（共 {count} 批）"
+        - "&7金券不扣任何人的錢，也不計入流通量"
+        - "&e左鍵開啟"
+    audit:
+      name: "&b流通量統計"
+      lore:
+        - "&7各幣種的實體貨幣、支票、金券與帳戶總額"
+        - "&7可以在這裡重置流通量"
+        - "&e左鍵開啟"
+    give:
+      name: "&a發放實體貨幣"
+      lore:
+        - "&7選面額和數量，發給自己（不扣款、不計入流通量）"
+        - "&e左鍵開啟"
+    eco:
+      name: "&e管理玩家餘額"
+      lore:
+        - "&7給予、扣除、設定或歸零"
+        - "&e左鍵後在聊天室輸入玩家名稱"
+    log:
+      name: "&d玩家交易紀錄"
+      lore:
+        - "&e左鍵後在聊天室輸入玩家名稱"
+    reload:
+      name: "&c重新載入"
+      lore:
+        - "&7重新讀取 config.yml、messages.yml 與材質包"
+        - "&e左鍵執行"
+    version:
+      name: "&f版本 {version}"
+      lore:
+        - "&7檢查 GitHub 上有沒有新版本"
+        - "&e左鍵檢查"
+  voucher-list:
+    title: "&8金券管理"
+    # 金券圖示原本的名稱與描述後面加上這些
+    entry-lore:
+      - "&8────────────"
+      - "&7狀態：{state}"
+      - "&7發出 &f{issued} &7已兌現 &f{redeemed} &7剩餘 &a{remaining}"
+      - "&7未兌現總額：&6{remaining-value}"
+      - "&7樣式 {style}｜建立者 {creator}｜{created}"
+      - "&e左鍵管理"
+    entry-info:
+      - "&8────────────"
+      - "&7狀態：{state}"
+      - "&7發出 &f{issued} &7已兌現 &f{redeemed} &7剩餘 &a{remaining}"
+      - "&7未兌現總額：&6{remaining-value}"
+      - "&7樣式 {style}｜建立者 {creator}｜{created}"
+    state:
+      active: "&a有效"
+      voided: "&c已作廢"
+      expired: "&e已過期"
+    info:
+      name: "&7第 {page}/{pages} 頁"
+      lore:
+        - "&7共 {count} 批"
+        - "&7作廢、過期或兌現完的批次 {days} 天沒有變動後自動刪除"
+    create:
+      name: "&a建立新批次"
+      lore:
+        - "&e左鍵開啟"
+  voucher-create:
+    title: "&8建立金券"
+    not-set: "未設定"
+    default-name: "預設（金券 + 面額）"
+    name:
+      name: "&f名稱：{value}"
+      lore:
+        - "&7可用 & 顏色碼"
+        - "&e左鍵後在聊天室輸入"
+    description:
+      name: "&f描述：{lines} 行"
+      lore:
+        - "&7用 | 分行，可用 & 顏色碼"
+        - "&e左鍵後在聊天室輸入"
+    currency:
+      name: "&f幣種：{currency}"
+      lore:
+        - "&e左鍵切換"
+    amount:
+      name: "&f每張面額：{value}"
+      lore:
+        - "&7上限 {max}"
+        - "&e左鍵後在聊天室輸入"
+    count:
+      name: "&f張數：{value}"
+      lore:
+        - "&7一次最多 {max} 張，只放進背包，放不下的不發"
+        - "&e左鍵後在聊天室輸入"
+    expiry:
+      name: "&f有效期限：{value}"
+      lore:
+        - "&7左鍵依序切換：永久 → 1 天 → 7 天 → 30 天 → 自訂"
+        - "&7天數從按下「確認建立」時起算"
+    expiry-preset:
+      "1": "1 天"
+      "2": "7 天"
+      "3": "30 天"
+    style-lore:
+      - "&8────────────"
+      - "&7樣式：&f{style}"
+      - "&e左鍵選擇樣式"
+    preview-lore:
+      - "&8────────────"
+      - "&7↑ 實際的樣子（預覽）"
+    confirm:
+      name: "&a確認建立"
+      lore:
+        - "&7發出 &f{count} &7張 {money} 的金券到你的背包"
+        - "&7總額 &6{total}&7（不扣任何人的錢）"
+        - "&e左鍵建立"
+    not-ready:
+      name: "&7還不能建立"
+      lore:
+        - "&7請先設定面額與張數"
+  voucher-manage:
+    title: "&8金券 {batch}"
+    missing:
+      name: "&c這個批次已經不存在"
+    name:
+      name: "&f改名稱：{value}"
+      lore:
+        - "&e左鍵後在聊天室輸入"
+    description:
+      name: "&f改描述：{lines} 行"
+      lore:
+        - "&e左鍵後在聊天室輸入"
+    expiry:
+      name: "&f改有效期限：{value}"
+      lore:
+        - "&7過期的批次延長期限後可以再兌現"
+        - "&e左鍵後在聊天室輸入"
+    issue:
+      name: "&a再領取"
+      lore:
+        - "&7從這一批再拿幾張到背包（一次最多 {max} 張）"
+        - "&e左鍵後在聊天室輸入張數"
+    issue-expired:
+      name: "&7已過期，不能再領取"
+      lore:
+        - "&7先延長有效期限"
+    void:
+      name: "&c整批作廢"
+      lore:
+        - "&7還沒兌現的 {remaining} 張全部不能兌現"
+        - "&7作廢後不能復原"
+        - "&e左鍵兩下確認"
+    void-confirm:
+      name: "&4&l確定作廢？"
+      lore:
+        - "&7再按一次作廢（{remaining} 張將失效）"
+        - "&7按其他按鈕取消"
+    voided:
+      name: "&8已作廢"
+  voucher-style:
+    title: "&8選擇金券樣式"
+    entry:
+      name: "&f{style}　{name}"
+      lore:
+        - "&e左鍵選擇"
+    selected:
+      name: "&a{style}　{name}（目前）"
+      lore:
+        - "&e左鍵選擇"
+    names:
+      a: "票券式"
+      b: "緞帶勳章"
+      c: "金牌皇冠"
+      d: "金卷軸"
+      e: "紅包金券"
+      f: "打孔車票"
+      g: "雙色券"
+      h: "金箔信封"
+      i: "斜緞帶"
+      j: "星空券"
+      k: "翡翠券"
+      l: "銀券"
+      m: "鑽石券"
+      n: "花紋券"
+      o: "紫金王冠"
+      p: "雙聯券"
+      q: "古銅券"
+      r: "節慶彩券"
+      s: "金卡"
+      t: "雪花券"
+      u: "黑金 VIP"
+      v: "粉櫻券"
+  audit:
+    title: "&8流通量統計"
+    currency:
+      name: "&e&l{currency}"
+    line: "&7{money}：發行 &f{minted} &7回收 &f{redeemed} &7流通中 &a{outstanding}"
+    line-bad: "&7{money}：發行 &f{minted} &7回收 &f{redeemed} &7流通中 &c{outstanding} &c（可能有人複製）"
+    money-total: "&7實體貨幣流通總額：&6{amount}"
+    cheques: "&7未兌現支票：&f{count} &7張，共 &6{amount}"
+    vouchers: "&7有效金券未兌現：&6{amount}"
+    accounts: "&7帳戶：&f{count} &7個，餘額合計 &6{amount}"
+    reset-lore:
+      - "&8────────────"
+      - "&e左鍵兩下重置這個幣種的流通量"
+    reset-confirm-lore:
+      - "&8────────────"
+      - "&4&l再按一次重置"
+    reset-all:
+      name: "&c重置全部流通量"
+      lore:
+        - "&7發行與回收歸零，之前提取的貨幣仍可存入但不再計入"
+        - "&e左鍵兩下確認"
+    reset-all-confirm:
+      name: "&4&l確定重置全部？"
+      lore:
+        - "&7再按一次重置"
+  give:
+    title: "&8發放實體貨幣給自己"
+    entry:
+      name: "&f{money}"
+      lore:
+        - "&7{currency}"
+        - "&e左鍵後輸入數量（1～{max}）"
+  eco:
+    title: "&8管理餘額 - {player}"
+    info:
+      name: "&6{player}"
+    balance-line: "&7{currency}：&6{balance}"
+    actions:
+      give: "給予"
+      take: "扣除"
+      set: "設定"
+    currency:
+      name: "&f幣種：{currency}"
+      lore:
+        - "&7目前餘額：&6{balance}"
+        - "&e左鍵切換"
+    give:
+      name: "&a給予{currency}"
+      lore:
+        - "&e左鍵後在聊天室輸入金額"
+    take:
+      name: "&c扣除{currency}"
+      lore:
+        - "&e左鍵後在聊天室輸入金額"
+    set:
+      name: "&6設定{currency}餘額"
+      lore:
+        - "&e左鍵後在聊天室輸入金額"
+    reset:
+      name: "&4{currency}歸零"
+      lore:
+        - "&7重設為起始餘額 {balance}"
+        - "&e左鍵兩下確認"
+    reset-confirm:
+      name: "&4&l確定歸零？"
+      lore:
+        - "&7再按一次重設為 {balance}"
+
+version:
+  current: "&fVaultBank &7版本 &e{version}"
+  checking: "&7正在檢查更新…"
+  newer: "&a有新版本 &e{latest}&a（目前 {current}）：&f{url}"
+  latest: "&a目前已是最新版本。"
+  dev: "&e目前版本比 GitHub 新（開發版）。"
+  failed: "&c檢查更新失敗：{reason}"
+  join-notify: "&aVaultBank 有新版本 &e{latest}&a（目前 {current}）：&f{url}"
+  reason-no-release: "GitHub 上還沒有發布版本"
+  reason-http: "GitHub 回應 {code}"
+  reason-no-tag: "GitHub 回應裡沒有版本標籤"
+  reason-offline: "無法連線到 GitHub"
+
+# ---------- 後台 ----------
+console:
+  enabled: "已啟用，共 {accounts} 個帳戶"
+  theosis-installed: "TheosisEconomy 還在 plugins 資料夾，VaultBank 先不接手經濟，避免兩個插件同時改餘額。請關服移除它的 jar（資料夾保留給 VaultBank 匯入）後再開服"
+  import-done: "已從 TheosisEconomy 匯入 {imported} 個帳戶（合計 {total}），略過已存在的 {skipped} 個，讀取失敗 {failed} 個。原資料未改動。"
+  interest-paid: "已發放利息給 {count} 個帳戶"
+  texture-invalid: "貼圖 {file} 無效（需為 16～128 像素、2 的次方的正方形 PNG，256 KB 以內），改用內建外觀"
+  model-invalid: "模型 {file} 無效（{reason}），改用圖片或內建外觀"
+  excellent-import-done: "已從 ExcellentEconomy 的「{source}」匯入 {imported} 個帳戶到{currency}（合計 {total}），原資料未改動。確認無誤後就可以移除 ExcellentEconomy。"
+  excellent-import-capped: "{count} 個帳戶在 ExcellentEconomy 的數量超過{currency}餘額上限，已只匯入到上限 {max}：{players}"
+  excellent-import-missing: "{currency}：找不到 ExcellentEconomy 的「{source}」資料（插件沒在執行，也沒有 data.db），這次不匯入；下次啟動或 /vb reload 會再試"
+  excellent-import-failed: "從 ExcellentEconomy 匯入失敗：{reason}（下次啟動或 /vb reload 會再試）"
+  pack-build-failed: "材質包產生失敗：{reason}"
+  pack-java-ready: "Java 材質包已就緒（SHA-1 {sha1}）"
+  pack-java-no-host: "沒有可用的下載方式（內建 HTTP 伺服器也無法啟動），Java 版玩家收不到材質包；檔案在 plugins/VaultBank/pack/VaultBank-java.zip"
+  pack-self-started: "內建 HTTP 伺服器已啟動：{host}:{port}，下載網址 {url}"
+  pack-self-failed: "內建 HTTP 伺服器無法使用端口 {port}：{reason}（請改 config 的 resource-pack.java.self-host.port）"
+  pack-url-auto: "玩家連線時輸入的位址"
+  pack-mcpackhub-used: "材質包交給 MCPackHub 合併後發送（Java 版與基岩版）"
+  pack-mcpackhub-lost: "MCPackHub 已停用，改回自己發送材質包"
+  pack-bad-url: "材質包網址格式錯誤：{url}"
+  form-failed: "基岩版輸入框送出失敗，改用聊天室輸入：{reason}"
+  pack-failed: "{player} 的 VaultBank 材質包載入失敗（{status}），網址 {url}。FAILED_DOWNLOAD 代表玩家連不到這個網址，請檢查防火牆是否開放下載端口，或設定正確的公開網址"
+  pack-declined: "{player} 拒絕了 VaultBank 材質包"
+  pack-bedrock-installed: "基岩版材質包與自訂物品對照檔已更新到 {folder}，重新啟動伺服器後 Geyser 才會載入"
+  pack-bedrock-no-geyser: "沒有找到 Geyser-Spigot；基岩版材質包在 plugins/VaultBank/pack/，Geyser 在代理端時請手動放到 Geyser 的 packs 與 custom_mappings 資料夾"
+  alert-forged: "{player} 嘗試存入 {count} 個偽造的貨幣或支票"
+  alert-used-cheque: "{player} 嘗試兌現已兌現或無效的支票（編號 {serial}）"
+  alert-over-redeemed: "{money}的回收量（{redeemed}）超過發行量（{minted}），可能有人複製貨幣"
+  alert-copied-voucher: "{player} 存入金券批次 {batch} 時多出 {count} 張（發出 {issued}，已兌現 {redeemed}），可能有人複製金券"
+  voucher-created: "{player} 建立了金券批次 {batch}（每張 {amount}）"
+  voucher-issued: "{player} 從金券批次 {batch} 領取了 {count} 張"
+  voucher-voided: "{player} 作廢了金券批次 {batch}（還有 {remaining} 張未兌現）"
+  audit-reset: "{player} 重置了 {target} 的流通量"
+  update-newer: "有新版本 {latest}（目前 {current}）：{url}"
+  update-latest: "目前已是最新版本"
+  update-dev: "目前版本比 GitHub 新（開發版）"
+  update-failed: "檢查更新失敗：{reason}"
+  folder-failed: "無法建立資料夾 {path}"
+  load-failed: "VaultBank 載入失敗，經濟功能不會啟用"
+  papi-failed: "PlaceholderAPI 變數註冊失敗：{reason}"
+  yaml-broken-messages: "{file} 讀取失敗，已備份為 {backup}，這次使用預設文字"
+  yaml-broken-config: "{file} 讀取失敗，已備份為 {backup}，這次使用預設設定"
+  messages-update-failed: "messages.yml 更新失敗：{reason}"
+  bad-exchange-pair: "config.yml exchange.pairs.{name}：from／to 要是不同的幣種，rate 要大於 0，已略過"
+  bad-currency-id: "幣種名稱只能用 a-z、0-9、_（最多 16 字），而且不能和其他幣種重複"
+  bad-denomination-id: "面額名稱只能用 a-z、0-9、_（最多 32 字），而且所有幣種之間不能重複"
+  bad-denomination-value: "面額要是 1～1000000000 的整數，而且同幣種不能重複"
+  bad-denomination-material: "物品名稱格式錯誤，改用 gold_nugget"
+  key-broken: "{file} 格式錯誤；要重新產生就刪掉它再啟動（舊的貨幣與支票會失效）"
+  key-generated: "已產生新的密鑰 {file}，請勿外流"
+  bad-balance: "帳戶 {uuid} 的餘額格式錯誤（{value}），以 0 載入"
+  bad-currency-balance: "帳戶 {uuid} 的 {currency} 餘額格式錯誤（{value}），已略過"
+  log-queue-full: "交易紀錄排隊太多，暫時不記錄新的紀錄（資料庫可能寫入失敗）"
+  shutdown-save-failed: "關服存檔失敗：{reason}"
+  bad-excellent-id: "config.yml currencies.{currency}.import.excellent-economy 只能用 a-z、0-9、_"
+  excellent-no-table: "data.db 裡找不到 excellenteconomy_users 表格"
+  excellent-no-column: "找不到貨幣欄位 {column}（現有：{columns}）"
+  theosis-state-unknown: "無法確認 TheosisEconomy 匯入狀態，這次不匯入：{reason}"
+  theosis-state-failed: "無法記錄匯入狀態：{reason}"
+  write-failed: "無法寫入 {file}：{reason}"
+  model-no-elements: "模型缺少 elements 或方塊太多"
+  model-bad-texture-name: "貼圖名稱只能用 a-z、0-9、_、-：{name}"
+  model-texture-missing: "找不到貼圖 {name}.png（要放在 textures/）"
+  model-no-texture: "模型沒有用到任何貼圖"
+  texture-duplicate: "貼圖名稱 {name} 被不同的模型重複使用，只會用第一張"
+  db-close-timeout: "資料庫關閉逾時，可能有資料沒寫完"
+  db-failed: "資料庫操作失敗"
+  db-migrate-start: "資料庫從 {from} 改成 {to}，正在升級舊資料庫（{source}）並搬移資料…"
+  db-migrate-open-failed: "無法開啟舊資料庫（{source}）：{reason}。請修正連線設定，或把 database.type 改回 {from}"
+  db-state-failed: "無法寫入 database-state.yml：{reason}"
+  db-migrate-skip: "新資料庫的 {table} 已有 {count} 筆資料，不搬移（避免重複）"
+  db-migrate-failed: "搬移 {table} 失敗：{reason}"
+  db-migrate-done: "已搬移 {table}：{count} 筆"
