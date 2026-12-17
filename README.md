@@ -127,6 +127,7 @@ currencies:
 | `logs.*` | 交易紀錄開關、保留天數、是否記錄其他插件的存提 |
 | `vouchers.*` | 金券：一次最多發幾張、面額上限、預設樣式、結束的批次保留天數 |
 | `anti-counterfeit.alert-admins` / `confiscate-invalid` | 是否通知管理員、偽造品是否沒收 |
+| `anti-counterfeit.block-quickshop` | 箱子商店（QuickShop-Hikari）不能販售或收購貨幣、支票與兌換券；開店時擋下，已開好的商店在交易時擋下，潛影盒、束口袋裡的也會檢查（1.6.0） |
 | `resource-pack.use-mcpackhub` | 有裝 MCPackHub 時是否交給它合併後發送 |
 | `resource-pack.java.*` | 材質包開關、是否強制、沒有 HttpHub 時的自訂網址與內建 HTTP 伺服器 |
 | `resource-pack.bedrock.*` | 是否自動放進 Geyser、Geyser 資料夾位置 |
@@ -274,6 +275,7 @@ currencies:
 | `logs.*` | History on/off, days to keep, whether to log other plugins' deposits and withdrawals |
 | `vouchers.*` | Vouchers: max per issue, face value cap, default design, retention of finished batches |
 | `anti-counterfeit.alert-admins` / `confiscate-invalid` | Alert admins, confiscate forged items |
+| `anti-counterfeit.block-quickshop` | Chest shops (QuickShop-Hikari) can't sell or buy currency, cheques or vouchers; blocked when the shop is created and, for existing shops, on every trade; items inside shulker boxes and bundles are checked too (1.6.0) |
 | `resource-pack.use-mcpackhub` | Hand the packs to MCPackHub when it is installed |
 | `resource-pack.java.*` | Pack on/off, required, custom URL and built-in HTTP server when there's no HttpHub |
 | `resource-pack.bedrock.*` | Put the pack into Geyser automatically, Geyser folder location |

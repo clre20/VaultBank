@@ -820,7 +820,13 @@ version:
   reason-offline: "無法連線到 GitHub"
 
 # ---------- 後台 ----------
+quickshop:
+  # QuickShop 會在前面加上自己的「交易已被其他插件取消」提示
+  blocked: "VaultBank 的貨幣、支票與兌換券不能在箱子商店交易"
+
 console:
+  quickshop-hooked: "已接上 QuickShop：箱子商店不能交易 VaultBank 的貨幣"
+  quickshop-hook-failed: "無法接上 QuickShop（{reason}），箱子商店不會擋 VaultBank 的貨幣"
   enabled: "已啟用，共 {accounts} 個帳戶"
   theosis-installed: "TheosisEconomy 還在 plugins 資料夾，VaultBank 先不接手經濟，避免兩個插件同時改餘額。請關服移除它的 jar（資料夾保留給 VaultBank 匯入）後再開服"
   import-done: "已從 TheosisEconomy 匯入 {imported} 個帳戶（合計 {total}），略過已存在的 {skipped} 個，讀取失敗 {failed} 個。原資料未改動。"

@@ -151,6 +151,7 @@ public final class VaultBank extends JavaPlugin implements Listener {
         pm.registerEvents(packs, this);
         pm.registerEvents(updateNotifier, this);
         pm.registerEvents(new clre20.vaultBank.currency.VoucherListener(this), this);
+        clre20.vaultBank.hook.QuickShopHook.register(this);
 
         Commands commands = new Commands(this);
         for (String name : new String[]{"vaultbank", "money", "eco", "baltop", "pay"}) {

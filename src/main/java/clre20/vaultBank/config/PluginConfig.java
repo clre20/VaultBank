@@ -65,6 +65,7 @@ public final class PluginConfig {
     // 防偽
     private boolean alertAdmins;
     private boolean confiscateInvalid;
+    private boolean blockQuickShop;
 
     // 材質包
     private boolean javaPackEnabled;
@@ -148,6 +149,7 @@ public final class PluginConfig {
 
         alertAdmins = c.getBoolean("anti-counterfeit.alert-admins", true);
         confiscateInvalid = c.getBoolean("anti-counterfeit.confiscate-invalid", false);
+        blockQuickShop = c.getBoolean("anti-counterfeit.block-quickshop", true);
 
         javaPackEnabled = c.getBoolean("resource-pack.java.enabled", true);
         javaPackRequired = c.getBoolean("resource-pack.java.required", false);
@@ -298,6 +300,7 @@ public final class PluginConfig {
     public int logPageSize() { return logPageSize; }
     public boolean alertAdmins() { return alertAdmins; }
     public boolean confiscateInvalid() { return confiscateInvalid; }
+    public boolean blockQuickShop() { return blockQuickShop; }
     public boolean javaPackEnabled() { return javaPackEnabled; }
     public boolean javaPackRequired() { return javaPackRequired; }
     public String javaPackUrl() { return javaPackUrl; }

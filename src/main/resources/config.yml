@@ -195,6 +195,9 @@ anti-counterfeit:
   alert-admins: true
   # 偽造貨幣與已兌現的支票直接沒收（false = 退回給玩家）
   confiscate-invalid: false
+  # 箱子商店（QuickShop-Hikari）不能販售或收購 VaultBank 的貨幣、支票與兌換券
+  # 開店時擋下；已經開好的商店在交易時擋下；潛影盒、束口袋裡的也會檢查。沒裝 QuickShop 時不作用
+  block-quickshop: true
 
 # ---------- 材質包 ----------
 resource-pack:
