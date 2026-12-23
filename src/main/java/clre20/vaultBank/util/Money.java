@@ -10,8 +10,12 @@ import java.util.regex.Pattern;
 /** 金額解析與格式化。 */
 public final class Money {
 
-    /** 只接受一般數字（可有小數點與千分位逗號），不接受科學記號、正負號以外的字元。 */
-    private static final Pattern NUMBER = Pattern.compile("[0-9][0-9,]{0,24}(\\.[0-9]{1,8})?");
+    /**
+     * 只接受一般數字（可有小數點），逗號只能當標準千分位（1,000、1,000,000），
+     * 避免 1,5 這種輸入被去掉逗號後變成 15。不接受科學記號與正負號。
+     */
+    private static final Pattern NUMBER = Pattern.compile(
+            "(?:[0-9]{1,25}|[0-9]{1,3}(?:,[0-9]{3}){1,8})(\\.[0-9]{1,8})?");
 
     private Money() {
     }
